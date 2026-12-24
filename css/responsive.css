@@ -57,7 +57,7 @@
   .topbar { gap: 8px; }
   .topbar .icon-btn { flex: none; }
   .lesson-body .btn-ghost { white-space: normal; }
-  .lesson-body :not(pre) > code { overflow-wrap: anywhere; }
+  .lesson-body :is(p, li) { overflow-wrap: anywhere; }
 }
 @media (max-width: 400px) {
   .lang-btn span { padding: 0 .5rem; }
