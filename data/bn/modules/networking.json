@@ -1,0 +1,289 @@
+{
+ "tagline": "IP, subnet, port, TCP আর UDP: প্রতিটি request-এর নিচে যা চলে।",
+ "overview": "Service database-এ পৌঁছাতে পারছে না, container-এর port-এ যাওয়া যাচ্ছে না, cloud security group আটকে দিচ্ছে, এমন সব সমস্যার সমাধান networking জানা। এই module-এ আছে address (IPv4/IPv6, private/public, localhost), subnet ও CIDR আর gateway, port ও socket, TCP ও UDP-র পার্থক্য, আর শেষে সমস্যা খোঁজার একটা কাজের নিয়ম।",
+ "objectives": [
+  "IPv4/IPv6 address পড়া আর private, public ও loopback চেনা।",
+  "CIDR-এর সীমা হিসাব করা, gateway আর routing বোঝানো।",
+  "Port, socket আর প্রচলিত service-এর port বোঝানো।",
+  "Connection, নির্ভরযোগ্যতা, ক্রম আর flow control-এ TCP ও UDP তুলনা করা।",
+  "নিচ থেকে উপরে connection-এর সমস্যা খোঁজা, আর timeout ও refused আলাদা করা।"
+ ],
+ "concepts": [
+  [
+   null,
+   "Network interface-এর পরিচয়।"
+  ],
+  [
+   null,
+   "Address-এর সীমা লেখার prefix পদ্ধতি।"
+  ],
+  [
+   null,
+   "Subnet-এর বাইরের traffic-এর router।"
+  ],
+  [
+   null,
+   "একটা host-এ service-এর দরজা।"
+  ],
+  [
+   null,
+   "নির্ভরযোগ্য, ক্রম ঠিক রাখা byte stream।"
+  ],
+  [
+   null,
+   "পৌঁছানোর নিশ্চয়তা ছাড়া datagram।"
+  ]
+ ],
+ "notes": [
+  "তোমার হাতিয়ার: `ip addr`, `ip route`, `ss -ltnp`, `nc -zv`, `dig`।",
+  "Timeout ≠ refused: এরা আলাদা স্তরের দিকে ইঙ্গিত করে।",
+  "CIDR-এর হিসাবে Python-এর ipaddress module ব্যবহার করো।"
+ ],
+ "checkpoints": {
+  "explain": [
+   "TCP বনাম UDP-র সুবিধা-অসুবিধা",
+   "127.0.0.1 বনাম 0.0.0.0",
+   "CIDR আর gateway"
+  ],
+  "use": [
+   null,
+   "Subnet সহ একটা VPC-র পরিকল্পনা",
+   "কোন port কার জন্য খুলবে তা ঠিক করা"
+  ],
+  "debug": [
+   "App DB-তে পৌঁছাতে পারছে না",
+   "Port আগে থেকেই ব্যবহার হচ্ছে",
+   "Container-এর port-এ যাওয়া যাচ্ছে না"
+  ],
+  "build": [
+   "web, app আর DB স্তরের network-এর ছবি + security group-এর নিয়ম"
+  ]
+ },
+ "tasks": [
+  {
+   "title": "Network-এর মানচিত্র",
+   "goal": "নিজের machine-এর networking লিখে রাখো।",
+   "steps": [
+    "`ip addr` দিয়ে interface আর IP দেখো; private/public/loopback চিহ্নিত করো।",
+    "`ip route` পড়ে তোমার gateway বের করো।",
+    "`ss -ltnp` দিয়ে খোলা port দেখো আর কোনটা কোন service বের করো।"
+   ]
+  },
+  {
+   "title": "TCP বনাম UDP lab",
+   "goal": "netcat দিয়ে পার্থক্যটা নিজে দেখো।",
+   "steps": [
+    "TCP: এক terminal-এ `nc -l 9000`, আরেকটায় `nc localhost 9000`; message লেখো।",
+    "Listener বন্ধ করে আবার চেষ্টা করো: 'connection refused' দেখবে।",
+    "UDP: `nc -u -l 9001` আর `nc -u localhost 9001`; listener বন্ধ করে দেখো প্রেরক কোনো error পায় না।"
+   ]
+  }
+ ],
+ "lessons": {
+  "networking-ip": {
+   "title": "IP address: IPv4, IPv6, public, private আর localhost",
+   "summary": "Machine-এর address কীভাবে হয়, কোন সীমা private, আর 127.0.0.1 ও 0.0.0.0 মানে কী।",
+   "simple": "**IP address** একটা network interface-কে চেনায়, যাতে packet সেখানে পৌঁছাতে পারে। **IPv4** address দেখতে `192.168.1.20`-এর মতো; **IPv6** দেখতে `2001:db8::1`-এর মতো। কিছু সীমা **private** (বাসা, অফিস, cloud-এর ভেতরে), বাকিগুলো **public** (internet থেকে পৌঁছানো যায়)।",
+   "technical": "**IPv4**: 32 bit, 0–255-এর চারটা ভাগে লেখা (`203.0.113.10`)। মোটামুটি ৪৩০ কোটি address। এতে কুলায় না, তাই এসেছে NAT আর IPv6।\n\n**IPv6** (সংক্ষেপে): 128 bit, hex-এর ভাগে লেখা (`2001:0db8:0000:0000:0000:0000:0000:0001` = `2001:db8::1`; `::` একবার পরপর থাকা শূন্যগুলো ছোট করে)। Address কার্যত অফুরন্ত, NAT লাগে না, loopback হলো `::1`।\n\n**Private সীমা** (RFC 1918), public internet-এ চলে না:\n- `10.0.0.0/8`\n- `172.16.0.0/12` (172.16.x – 172.31.x; Docker প্রায়ই 172.17.x ব্যবহার করে)\n- `192.168.0.0/16`\nPrivate IP-র device internet-এ যায় router/gateway-র **NAT** দিয়ে, যা প্রেরকের address বদলে নিজের public IP বসায়।\n\nবিশেষ address:\n- `127.0.0.1` / `localhost` (পুরো `127.0.0.0/8`): **loopback**, traffic কখনো machine-এর বাইরে যায় না।\n- `0.0.0.0`: **listen** address হিসেবে মানে \"এই machine-এর সব interface\"। `runserver 0.0.0.0:8000`-এ অন্য device থেকেও যাওয়া যায়; `127.0.0.1:8000`-এ শুধু একই machine (বা একই container) থেকে।\n- `169.254.x.x`: link-local, সাধারণত মানে DHCP ব্যর্থ হয়েছে।\n\n`ip addr` (Linux) / `ipconfig` (Windows) তোমার address দেখায়; `curl ifconfig.me` দেখায় বাইরে থেকে দেখা তোমার public IP।",
+   "analogy": "Private IP হলো flat নম্বর; public IP হলো বিল্ডিং-এর ঠিকানা। বিল্ডিং-এর front desk (NAT router) সব চিঠি নিয়ে ঠিক flat-এ পৌঁছে দেয়। Loopback হলো নিজের fridge-এ নিজের জন্য লাগানো চিরকুট।",
+   "example": {
+    "explain": "Laptop-এর একটা loopback, একটা private Wi-Fi address আর একটা Docker bridge address আছে, কিন্তু internet দেখে শুধু router-এর public IP।"
+   },
+   "terms": [
+    [
+     null,
+     "32-bit বনাম 128-bit address।"
+    ],
+    [
+     null,
+     "RFC 1918-এর address, যা public internet-এ চলে না।"
+    ],
+    [
+     null,
+     "Router private প্রেরকের address বদলে নিজের public address বসায়।"
+    ],
+    [
+     null,
+     "127.0.0.1 / ::1, traffic host-এর ভেতরেই থাকে।"
+    ],
+    [
+     null,
+     "সব interface-এ bind করা।"
+    ]
+   ],
+   "remember": [
+    "10/8, 172.16/12, 192.168/16 হলো private।",
+    "127.0.0.1 = শুধু এই machine; 0.0.0.0 = সব interface।",
+    "Container-এর ভেতরে localhost মানে সেই container।"
+   ],
+   "mistakes": [
+    "Server 127.0.0.1-এ bind করে ভাবা অন্য machine থেকে কেন যাওয়া যাচ্ছে না।",
+    "Firewall ছাড়া public server-এ database 0.0.0.0-তে bind করা।",
+    "`ip addr`-এ দেখা IP-কেই public IP ভাবা।"
+   ],
+   "interview": [
+    "127.0.0.1 আর 0.0.0.0-র পার্থক্য কী?",
+    "Private IP-র সীমা কেন আছে?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: নিজের private আর public IP বের করা?",
+    "Debug করতে পারবে: তোমার laptop-এ চলা dev server-এ ফোন থেকে যাওয়া যাচ্ছে না।"
+   ]
+  },
+  "networking-subnets": {
+   "title": "Subnet, subnet mask, CIDR আর gateway",
+   "summary": "Network-কে ভাগ করা, CIDR লেখা পড়া, আর default gateway বোঝা।",
+   "simple": "**Subnet** হলো IP address-এর একটা সীমা, যার ভেতরের সবাই সরাসরি কথা বলতে পারে। **Subnet mask** বা **CIDR prefix** বলে address-এর কোন অংশ network আর কোন অংশ host। অন্য network-এর traffic যায় **gateway**-তে (router)।",
+   "technical": "CIDR `/n` = প্রথম n-টা bit network-এর অংশ।\n- `192.168.1.0/24`: mask `255.255.255.0`, 32-24 = 8 host bit → 2⁸ = 256 address (`.0`–`.255`), **ব্যবহার করা যায় 254টা** (প্রথমটা network address, শেষের `.255` broadcast)।\n- `/16` → 65,536 address (`10.0.x.x`), mask `255.255.0.0`।\n- `/28` → 16 address, ব্যবহার করা যায় 14টা। `/32` → ঠিক একটা address (firewall-এর নিয়মে প্রচলিত)।\n- Address-এর সংখ্যা = 2^(32 − prefix)। Prefix ছোট = network বড়।\n\n`192.168.1.77` কি `192.168.1.64/26`-এর ভেতরে? /26 = 64টা address-এর ভাগ: .0–.63, .64–.127, … → হ্যাঁ।\n\nHost কীভাবে পথ ঠিক করে: গন্তব্য নিজের subnet-এ হলে সরাসরি পাঠায় (ARP MAC address বের করে); না হলে **default gateway**-তে (যেমন `192.168.1.1`) পাঠায়, সে এগিয়ে দেয়। `ip route` routing table দেখায়: `default via 192.168.1.1 dev wlan0`।\n\nBackend engineer হিসেবে যেখানে দেখবে: cloud **VPC** (`10.0.0.0/16`), যা public আর private subnet-এ ভাগ করা (`10.0.1.0/24`, `10.0.2.0/24`), security group-এর নিয়ম (`allow 5432 from 10.0.2.0/24`), Docker network (`172.18.0.0/16`), আর VPN ও Docker network একই সীমা ব্যবহার করলে সংঘাত।\n\n**DNS-এর সঙ্গে সম্পর্ক**: DNS নামকে IP বানায়; routing (subnet + gateway) packet সেই IP পর্যন্ত নেয়। DNS server সাধারণত gateway-র সঙ্গেই DHCP দিয়ে ঠিক হয়।",
+   "analogy": "Subnet হলো একটা পাড়া। একই পাড়ার বাসাগুলো হাতে হাতে চিরকুট দেয়। পাড়ার বাইরের ঠিকানা হলে তা যায় মোড়ের post office-এ (gateway), সে জানে কীভাবে এগিয়ে দিতে হয়।",
+   "example": {
+    "explain": "নিজের subnet-গুলোতে সরাসরি যাওয়া যায়; বাকি সব যায় 192.168.1.1 হয়ে default route-এ। Python-এর ipaddress module CIDR-এর হিসাব করে দেয়।"
+   },
+   "terms": [
+    [
+     null,
+     "এক network অংশের address-এর সীমা।"
+    ],
+    [
+     null,
+     "Prefix-এর দৈর্ঘ্য: network bit-এর সংখ্যা।"
+    ],
+    [
+     null,
+     "Prefix-কে ডট দিয়ে লেখা, যেমন 255.255.255.0 = /24।"
+    ],
+    [
+     null,
+     "Subnet-এর বাইরের গন্তব্যের জন্য router।"
+    ],
+    [
+     null,
+     "Subnet-এ ভাগ করা private cloud network।"
+    ]
+   ],
+   "remember": [
+    "Address = 2^(32 − prefix)।",
+    "/24 = 256 address, ব্যবহার করা যায় 254টা host।",
+    "নিজের subnet-এর বাইরে → default gateway।"
+   ],
+   "mistakes": [
+    "/16-কে /24-এর চেয়ে ছোট ভাবা (এটা 256 গুণ বড়)।",
+    "VPN, VPC আর Docker network-এ একই সীমা পড়ে যাওয়া।",
+    "/24 দিলেই চলে এমন জায়গায় security group 0.0.0.0/0-তে খুলে দেওয়া।"
+   ],
+   "interview": [
+    "একটা /27-এ কতগুলো host ধরে?",
+    "Default gateway কী করে?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: 10.1.5.200 কি 10.1.4.0/23-এর ভেতরে, তা বের করা?",
+    "বানাতে পারবে: public আর private /24 subnet সহ একটা VPC-র পরিকল্পনা?"
+   ]
+  },
+  "networking-ports": {
+   "title": "Port, প্রচলিত port আর socket",
+   "summary": "এক machine কীভাবে অনেক network service চালায়, আর প্রতিদিন যে port-গুলো দেখবে।",
+   "simple": "IP address দিয়ে machine পাওয়া যায়; **port** (0–65535) দিয়ে তার ভেতরের program পাওয়া যায়। Server একটা port-এ **listen** করে; client নিজের একটা সাময়িক port থেকে `IP:port`-এ connect করে।",
+   "technical": "একটা connection চেনা যায় **5-tuple** দিয়ে: protocol, প্রেরকের IP, প্রেরকের port, গন্তব্যের IP, গন্তব্যের port। এভাবেই port 443-এর একটা web server একসঙ্গে হাজার হাজার client সামলায়: প্রতিটি client আলাদা সাময়িক (ephemeral) port ব্যবহার করে (Linux-এ সাধারণত 32768–60999)।\n\nসীমা: **0–1023** well-known (Linux-এ bind করতে root/capability লাগে), **1024–49151** registered, **49152–65535** dynamic/ephemeral।\n\nপ্রচলিত port:\n- 22 SSH, 25/587 SMTP (submission 587), 53 DNS (UDP/TCP)\n- 80 HTTP, 443 HTTPS (আর UDP 443-এ HTTP/3)\n- 5432 PostgreSQL, 3306 MySQL, 6379 Redis, 27017 MongoDB\n- 8000/8080 dev/app server-এ প্রচলিত, 5672 RabbitMQ, 9200 Elasticsearch\n\nএকটা IP:port-এ (একই protocol-এ) একটাই process listen করতে পারে। `Address already in use` মানে অন্য কেউ সেটা ধরে আছে। `ss -ltnp` (বা `lsof -i :8000`) দিয়ে খুঁজে বের করো।\n\nFirewall আর cloud security group port ধরে ছাঁকে: 80/443 সবার জন্য খোলো, SSH শুধু বিশ্বস্ত IP থেকে, database কখনো সবার জন্য না।",
+   "analogy": "IP হলো অফিস বিল্ডিং-এর ঠিকানা; port হলো extension নম্বর। Extension 5432-এর call reception (OS) database team-এর টেবিলে পাঠায়। একসঙ্গে অনেকে extension 443-এ কথা বলতে পারে, কারণ প্রত্যেকের নিজের ফোন নম্বর (source port) আলাদা।",
+   "example": {
+    "explain": "Postgres শুধু loopback-এ শুনছে (নিরাপদ), sshd আর gunicorn সব interface-এ। Error-টা হয়েছিল আগে থেকে চলতে থাকা একটা gunicorn 8000 ধরে রাখায়।"
+   },
+   "terms": [
+    [
+     null,
+     "16-bit সংখ্যা, যা host-এর একটা service চেনায়।"
+    ],
+    [
+     null,
+     "IP:port-এ connection-এর অপেক্ষায় থাকা server।"
+    ],
+    [
+     null,
+     "Client-এর দিকের সাময়িক port।"
+    ],
+    [
+     null,
+     "Protocol + প্রেরক/গন্তব্যের IP আর port।"
+    ],
+    [
+     null,
+     "Listen করা TCP socket process সহ দেখানো।"
+    ]
+   ],
+   "remember": [
+    "IP host খুঁজে দেয়; port service খুঁজে দেয়।",
+    "মুখস্থ রাখো 22, 53, 80, 443, 5432, 6379।",
+    "কে কোথায় listen করছে দেখায় `ss -ltnp`।"
+   ],
+   "mistakes": [
+    "5432/6379 internet-এ খুলে দেওয়া।",
+    "কী চলছে না দেখেই port ধরে রাখা process kill করা।",
+    "root হিসেবে 1024-এর নিচের port-এ dev server চালানো।"
+   ],
+   "interview": [
+    "Port 443-এ একটা server কীভাবে অনেক client সামলায়?",
+    "'Address already in use' মানে কী, আর কীভাবে ঠিক করবে?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: কোন process একটা port-এ listen করছে তা বের করা?",
+    "বোঝাতে পারবে: Postgres 0.0.0.0-র বদলে 127.0.0.1-এ শুনলে কেন বেশি নিরাপদ।"
+   ]
+  },
+  "networking-tcp-udp": {
+   "title": "TCP বনাম UDP আর সমস্যা খোঁজা",
+   "summary": "Connection, নির্ভরযোগ্যতা, ক্রম আর flow control, সঙ্গে ধাপে ধাপে network debug করার নিয়ম।",
+   "simple": "**TCP** একটা connection-এর উপর নির্ভরযোগ্য, ক্রম ঠিক রাখা byte-এর stream দেয়। **UDP** আলাদা আলাদা datagram পাঠায়: connection নেই, পৌঁছানোর নিশ্চয়তা নেই, ক্রমও নেই। একেক কাজের জন্য একেকটা ঠিক।",
+   "technical": "**TCP** (Transmission Control Protocol):\n- **Connection আছে**: data-র আগে **three-way handshake** (SYN → SYN-ACK → ACK) হয়; FIN/ACK দিয়ে বন্ধ হয়।\n- **নির্ভরযোগ্য**: প্রতিটি byte-এর sequence number আছে; গ্রাহক ACK দেয়; হারানো অংশ **আবার পাঠানো** হয়।\n- **ক্রম ঠিক থাকে**: packet এলোমেলো এলেও application-এ যায় পাঠানোর ক্রমেই (মাঝে buffer-এ রাখা হয়)।\n- **Flow control**: গ্রাহক জানায় কতটা নিতে পারবে (window), তাই দ্রুত প্রেরক ধীর গ্রাহককে ডুবিয়ে দেয় না।\n- **Congestion control**: network-এ ভিড় হলে প্রেরক ধীর হয় (slow start, CUBIC/BBR)।\n- দাম: handshake-এ দেরি, head-of-line blocking (একটা হারানো packet পেছনের সব আটকায়), বাড়তি overhead।\n- যেখানে চলে: HTTP/1.1 ও HTTP/2, SSH, PostgreSQL, Redis, SMTP, অর্থাৎ যেখানে প্রতিটি byte ঠিকঠাক পৌঁছাতেই হবে।\n\n**UDP** (User Datagram Protocol):\n- **Connection নেই**: সোজা IP:port-এ datagram পাঠাও।\n- **পৌঁছানো, ক্রম বা একই জিনিস দুবার আসা থেকে সুরক্ষা নেই**; flow/congestion control-ও নেই। Header মাত্র 8 byte।\n- প্রতিটি datagram হয় পুরোটা আসে, নয় একেবারেই আসে না (message-এর সীমা ঠিক থাকে)।\n- যেখানে চলে: DNS query, video/voice call আর live streaming (দেরিতে আসা packet কোনো কাজের না, বাদ দেওয়াই ভালো), online game, DHCP, NTP, আর **QUIC/HTTP/3**, যা UDP-র উপরে নিজের নির্ভরযোগ্যতা বানিয়ে নেয়।\n\nসহজ নিয়ম: প্রতিটি byte ঠিক চাই → TCP। দেরি কম চাই, আর কিছু হারালে চলে বা নিজে সামলাতে পারো → UDP।\n\n**সমস্যা খোঁজার নিয়ম** (নিচ থেকে উপরে):\n1. নাম ঠিক আছে? `dig +short api.example.com`\n2. Host-এ পৌঁছানো যায়? `ping` (ICMP আটকানো থাকতে পারে, তাই এটাই শেষ কথা না), কোথায় থামছে দেখতে `traceroute`/`mtr`।\n3. Port খোলা? `nc -zv host 5432` বা `curl -v telnet://host:5432`। *Connection refused* = host পাওয়া গেছে, কিন্তু কেউ শুনছে না (বা REJECT)। *Timeout* = packet ফেলে দেওয়া হচ্ছে: firewall/security group, ভুল route, বা host বন্ধ।\n4. Service কি ঠিক interface-এ শুনছে? Server-এ: `ss -ltnp` (127.0.0.1 বনাম 0.0.0.0)।\n5. সমস্যা কি application-এই? `curl -v` দাও আর server-এর log পড়ো।",
+   "analogy": "TCP হলো ফোন করা: dial করো, ওপাশ ধরে, পরপর কথা বলো, আর কিছু না বোঝা গেলে বলো \"আবার বলুন\"। UDP হলো postcard ছুড়ে দেওয়া: দ্রুত আর সস্তা, কিন্তু কিছু হারাতে বা এলোমেলো আসতে পারে, আর কেউ তোমাকে জানাবে না।",
+   "example": {
+    "explain": "Timeout আর refused আলাদা স্তরের আলাদা সমস্যা। প্রতিটি ধাপ কারণটা ছোট করে এনেছে: DNS ঠিক → firewall ঠিক করা হলো → listen address ঠিক করা হলো।"
+   },
+   "terms": [
+    [
+     null,
+     "TCP connection খুলতে SYN, SYN-ACK, ACK।"
+    ],
+    [
+     null,
+     "ACK না পাওয়া TCP data আবার পাঠানো।"
+    ],
+    [
+     null,
+     "গ্রাহকের window প্রেরককে সীমিত রাখে।"
+    ],
+    [
+     null,
+     "Network-এ চাপ বেশি হলে প্রেরকের ধীর হওয়া।"
+    ],
+    [
+     null,
+     "আলাদা একটা UDP message।"
+    ],
+    [
+     null,
+     "কেউ শুনছে না বনাম packet চুপচাপ ফেলে দেওয়া।"
+    ]
+   ],
+   "remember": [
+    "TCP: connection, নির্ভরযোগ্য, ক্রম ঠিক, flow/congestion control।",
+    "UDP: connection নেই, নিশ্চয়তা নেই, overhead কম, message-এর সীমা ঠিক।",
+    "Refused = পৌঁছেছে কিন্তু বন্ধ; timeout = ছাঁকা পড়ছে বা পৌঁছায়নি।"
+   ],
+   "mistakes": [
+    "UDP-কে 'অনির্ভরযোগ্য তাই অকেজো' বলা। QUIC, DNS আর VoIP এর উপরেই চলে।",
+    "ping ব্যর্থ মানেই host বন্ধ ধরে নেওয়া (ICMP প্রায়ই আটকানো থাকে)।",
+    "Port-এ পৌঁছানো যায় কি না না দেখেই app debug করা।"
+   ],
+   "interview": [
+    "Connection, নির্ভরযোগ্যতা, ক্রম আর flow control-এ TCP ও UDP তুলনা করো।",
+    "Video call কেন UDP ব্যবহার করে?",
+    "Firewall-এর সমস্যা আর service না চলা, কীভাবে আলাদা করবে?"
+   ],
+   "practice": [
+    "Debug করতে পারবে: app database-এ পৌঁছাতে পারছে না, পাঁচটা ধাপ ধরে এগোও।",
+    "বোঝাতে পারবে: TCP handshake-এ কী ঘটে, আর তাতে দেরি কেন হয়।"
+   ]
+  }
+ }
+}

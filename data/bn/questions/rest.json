@@ -1,0 +1,98 @@
+{
+ "rest-q01": {
+  "question": "Order বানানোর জন্য কোন endpoint REST-এর নিয়ম মানে?",
+  "explanation": "Collection-এর noun + POST। কাজটা কী তা method-ই বলে।"
+ },
+ "rest-q02": {
+  "question": "REST API 'stateless' মানে কী?",
+  "explanation": "যেকোনো server instance যেকোনো request সামলাতে পারে, তাই server বাড়ানো সহজ।",
+  "options": [
+   "API-তে authentication নেই",
+   "প্রতিটি request-এ তা সামলানোর সবকিছু থাকে; দুই request-এর মাঝে server client-এর session রাখে না",
+   "Database-এ কোনো state নেই",
+   "Response কখনো cache হয় না"
+  ]
+ },
+ "rest-q03": {
+  "question": "সংজ্ঞা অনুযায়ী কোন method idempotent না?",
+  "explanation": "একই POST দুবার দিলে দুটো resource হতে পারে। নিরাপদে retry করতে Idempotency-Key ব্যবহার করো।"
+ },
+ "rest-q04": {
+  "question": "Login করা একজন user অন্য team-এর project মুছতে চাইছে, যার অনুমতি তার নেই। সবচেয়ে ভালো status?",
+  "explanation": "401 মানে পরিচয় যাচাই হয়নি। এই user-এর পরিচয় জানা, কিন্তু অনুমতি নেই।",
+  "options": [
+   null,
+   null,
+   null,
+   "403 (বা project যে আছে তা লুকাতে 404)"
+  ]
+ },
+ "rest-q05": {
+  "question": "সফলভাবে কিছু তৈরি হলে কোন status মানায়?",
+  "explanation": "201 Created, ভালো হয় সঙ্গে নতুন resource-এর Location header দিলে।"
+ },
+ "rest-q06": {
+  "question": "Signup-এ এমন email দেওয়া হয়েছে যা আগে থেকেই আছে। কোন status সবচেয়ে মানানসই?",
+  "explanation": "Request-টা বর্তমান অবস্থার সঙ্গে সংঘাতে পড়েছে। কিছু API field-এর error সহ 400/422 দেয়, কিন্তু 500 আর 201 ভুল।"
+ },
+ "rest-q07": {
+  "question": "PUT আর PATCH-এর পার্থক্য কী?",
+  "explanation": "PUT-এ শুধু কিছু field পাঠালে, API ভেদে, বাকিগুলো null হয়ে যেতে পারে।",
+  "options": [
+   "PUT শুধু file-এর জন্য",
+   "PUT পুরো representation দিয়ে resource বদলে দেয়; PATCH আংশিক পরিবর্তন করে",
+   "PATCH নতুন বানানোর জন্য",
+   "কোনো পার্থক্য নেই"
+  ]
+ },
+ "rest-q08": {
+  "question": "বড় আর ঘন ঘন বদলানো feed-এ cursor pagination কেন ভালো?",
+  "explanation": "Keyset query index ব্যবহার করে (`WHERE id < last_id`), আর data বদলালেও ঠিক থাকে।",
+  "options": [
+   "এটা একবারেই সব row দেয়",
+   "এতে সোজা 500 নম্বর পাতায় যাওয়া যায়",
+   "বড় OFFSET-এর ধীর scan এড়ায়, আর নতুন item ঢুকলে row বাদ পড়ে না বা দুবার আসে না",
+   "এতে কোনো ক্রম লাগে না"
+  ]
+ },
+ "rest-q09": {
+  "question": "কোন পরিবর্তন client ভেঙে দেয়, তাই নতুন API version লাগে?",
+  "explanation": "যেসব client `total` পড়ে সেগুলো ভেঙে যেত। শুধু যোগ হলে পুরোনো client চলতে থাকে।",
+  "options": [
+   "নতুন endpoint যোগ করা",
+   "`total`-এর নাম বদলে `amount` করা",
+   "ঐচ্ছিক query parameter যোগ করা",
+   "ঐচ্ছিক response field যোগ করা"
+  ]
+ },
+ "rest-q10": {
+  "question": "API-তে টাকার অঙ্ক কীভাবে পাঠানো উচিত?",
+  "explanation": "Float দশমিকের টাকা হুবহু রাখতে পারে না।",
+  "options": [
+   "19.99-এর মতো float হিসেবে",
+   "পূর্ণসংখ্যায় round করে",
+   "শুধু মুদ্রার চিহ্ন সহ লেখা হিসেবে",
+   "String ('19.99') বা ছোট এককের পূর্ণসংখ্যা (1999) হিসেবে"
+  ]
+ },
+ "rest-q11": {
+  "question": "`/invoices/100` বদলে `/invoices/101` দিলে অন্য customer-এর invoice দেখা যায়। এটা কোন দুর্বলতা?",
+  "explanation": "প্রতিবার খোঁজার সময় দেখতে হবে জিনিসটা caller-এর নিজের কি না, বা তার অনুমতি আছে কি না।",
+  "options": [
+   null,
+   null,
+   "Rate limit কাজ না করা",
+   null
+  ]
+ },
+ "rest-q12": {
+  "question": "500 error-এ client-কে response body-তে কী দেওয়া উচিত?",
+  "explanation": "ভেতরের তথ্য আক্রমণকারীকে সাহায্য করে। Request id দিয়ে log-এ মিলিয়ে খুঁজে পাওয়া যায়।",
+  "options": [
+   "পুরো stack trace",
+   "যে SQL query ব্যর্থ হয়েছে",
+   "কিছুই না, সবসময় খালি",
+   "সাধারণ একটা message আর request id; বিস্তারিত যাবে server-এর log-এ"
+  ]
+ }
+}

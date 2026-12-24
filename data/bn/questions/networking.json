@@ -1,0 +1,102 @@
+{
+ "networking-q01": {
+  "question": "কোন address private (RFC 1918) সীমায় পড়ে?",
+  "explanation": "172.16.0.0/12-তে 172.16.x.x থেকে 172.31.x.x পর্যন্ত পড়ে।"
+ },
+ "networking-q02": {
+  "question": "একটা dev server চলছে `--bind 127.0.0.1:8000` দিয়ে। একই Wi-Fi-তে থাকা তোমার ফোন কি সেখানে যেতে পারবে?",
+  "explanation": "0.0.0.0 সব interface-এ শোনে, Wi-Fi-রটাতেও।",
+  "options": [
+   "শুধু IPv6 দিয়ে",
+   "না; loopback-এ শুধু একই machine থেকে যাওয়া যায়। 0.0.0.0-তে bind করো (আর firewall-এ অনুমতি দাও)",
+   "শুধু HTTPS হলে",
+   "হ্যাঁ"
+  ]
+ },
+ "networking-q03": {
+  "question": "IPv6-এর loopback address কোনটা?",
+  "explanation": "IPv4-এর 127.0.0.1-এর জায়গায় IPv6-এ `::1`।"
+ },
+ "networking-q04": {
+  "question": "একটা /26-এ মোট কতগুলো address থাকে?",
+  "explanation": "2^(32−26) = 2^6 = 64 (ব্যবহার করা যায় 62টা host)।"
+ },
+ "networking-q05": {
+  "question": "192.168.10.130 কি 192.168.10.128/25-এর ভেতরে?",
+  "explanation": "/25-এ 128টা address; .128/25-এ পড়ে .128–.255।",
+  "options": [
+   "হ্যাঁ, /25 দিলে /24 ভাগ হয় .0–.127 আর .128–.255-এ",
+   "শুধু gateway অনুমতি দিলে",
+   "বলা সম্ভব না",
+   "না"
+  ]
+ },
+ "networking-q06": {
+  "question": "তোমার host নিজের subnet-এর বাইরের একটা IP-তে packet পাঠাচ্ছে। প্রথমে কোথায় যায়?",
+  "explanation": "Routing table-এর default route gateway-কে নির্দেশ করে।",
+  "options": [
+   "Default gateway-তে (router)",
+   "DNS server-এ",
+   "সরাসরি গন্তব্যে",
+   "ফেলে দেওয়া হয়"
+  ]
+ },
+ "networking-q07": {
+  "question": "PostgreSQL default-এ কোন port ব্যবহার করে?",
+  "explanation": "3306 MySQL, 6379 Redis, 27017 MongoDB।"
+ },
+ "networking-q08": {
+  "question": "Port 443-এর একটা web server একসঙ্গে হাজার হাজার client কীভাবে সামলায়?",
+  "explanation": "Listen করার port একটাই; গ্রহণ করা প্রতিটি connection আলাদা socket।",
+  "options": [
+   "একবারে একজনকে, খুব দ্রুত",
+   "Port 443 বিশেষ একটা port",
+   "প্রতিটি connection চেনা যায় পুরো 5-tuple দিয়ে; client-দের source IP/port আলাদা",
+   "প্রতি client-এর জন্য নতুন port খোলে"
+  ]
+ },
+ "networking-q09": {
+  "question": "কোন protocol ক্রম ঠিক রেখে নির্ভরযোগ্যভাবে পৌঁছানোর নিশ্চয়তা দেয়?",
+  "explanation": "TCP-তে আছে sequence number, ACK আর আবার পাঠানো।",
+  "options": [
+   null,
+   "দুটোই",
+   null,
+   null
+  ]
+ },
+ "networking-q10": {
+  "question": "Live video call সাধারণত TCP-র বদলে UDP (বা QUIC) কেন ব্যবহার করে?",
+  "explanation": "নিখুঁত পৌঁছানোর চেয়ে কম দেরি বেশি জরুরি; ছোটখাটো হারানো codec ঢেকে দেয়।",
+  "options": [
+   "UDP-র packet বড়",
+   "Live media-তে আবার পাঠানো, দেরিতে আসা packet কোনো কাজের না; TCP-র ক্রম ধরে পৌঁছানো stream আটকে দিত",
+   "TCP-তে video পাঠানো যায় না",
+   "UDP encrypted"
+  ]
+ },
+ "networking-q11": {
+  "question": "TCP flow control কী ঠেকায়?",
+  "explanation": "গ্রাহক একটা window জানায়; আলাদা একটা জিনিস, congestion control, network-কে রক্ষা করে।",
+  "options": [
+   "দ্রুত প্রেরক যেন ধীর গ্রাহকের buffer ভরিয়ে না দেয়",
+   "এলোমেলো ক্রমের IP address",
+   "DNS ব্যর্থ হওয়া",
+   "Internet-এ packet হারানো"
+  ]
+ },
+ "networking-q12": {
+  "question": "TCP handshake-এর তিনটা ধাপ কী কী?",
+  "explanation": "Data যাওয়ার আগে দুই পক্ষ শুরুর sequence number ঠিক করে নেয়।"
+ },
+ "networking-q13": {
+  "question": "`nc -zv 10.0.2.15 5432` দ্রুত 'Connection refused' দিল। এতে কী বোঝা যায়?",
+  "explanation": "চুপচাপ ফেলে দিলে timeout হতো। `ss -ltnp` আর service কোন address-এ শুনছে তা দেখো।",
+  "options": [
+   "তার খুলে গেছে",
+   "DNS নষ্ট",
+   "Host-এ পৌঁছানো যাচ্ছে, কিন্তু ওই port/interface-এ কেউ শুনছে না (বা সরাসরি ফিরিয়ে দিচ্ছে)",
+   "Firewall চুপচাপ packet ফেলে দিচ্ছে"
+  ]
+ }
+}

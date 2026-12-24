@@ -1,0 +1,337 @@
+{
+ "tagline": "বেশিরভাগ সিরিয়াস backend-এর পেছনের relational database।",
+ "overview": "PostgreSQL নির্ভরযোগ্য, standard মেনে চলে আর শক্তিশালী। এই module relational model থেকে শুরু করে কাজের SQL হয়ে production-এ যা জরুরি সেখানে পৌঁছায়: JOIN ও aggregation, index ও query plan, transaction ও concurrency, আর Django-র সঙ্গে জোড়া।\n\nPractice করো `docker run --name pg -e POSTGRES_PASSWORD=dev -p 5432:5432 -d postgres:16` আর `psql -h localhost -U postgres` দিয়ে।",
+ "objectives": [
+  "Key আর constraint সহ table design করা।",
+  "Upsert সহ সঠিক SELECT/INSERT/UPDATE/DELETE লেখা।",
+  "চেনা ফাঁদগুলো এড়িয়ে JOIN আর GROUP BY ব্যবহার করা।",
+  "Index আর তার খরচ বোঝানো, EXPLAIN ANALYZE পড়া।",
+  "Race condition ঠেকাতে transaction আর locking ব্যবহার করা।",
+  "Schema normalize করা আর PostgreSQL-কে Django-র সঙ্গে জোড়া।"
+ ],
+ "concepts": [
+  [
+   null,
+   "Table-এ রাখা data, যা key দিয়ে জোড়া।"
+  ],
+  [
+   null,
+   "যে নিয়ম database নিজে মানতে বাধ্য করে।"
+  ],
+  [
+   null,
+   "কয়েকটা table-এর row মিলিয়ে আনা।"
+  ],
+  [
+   null,
+   "দ্রুত খোঁজার জন্য আলাদা কাঠামো।"
+  ],
+  [
+   null,
+   "হয় সবটা হবে, নয় কিছুই না, এমন একক কাজ।"
+  ],
+  [
+   null,
+   "Postgres একটা query কীভাবে চালাবে তার পরিকল্পনা।"
+  ]
+ ],
+ "notes": [
+  "psql-এ `\\d tablename` দিলে column, index আর constraint দেখা যায়।",
+  "আসল পরিমাণের data-য় EXPLAIN ANALYZE চালাও।",
+  "User-এর input দিয়ে কখনো SQL string বানাবে না।"
+ ],
+ "checkpoints": {
+  "explain": [
+   "Constraint কেন DB-তেই থাকা উচিত",
+   "B-tree index আর তার সুবিধা-অসুবিধা",
+   "Isolation আর lost update"
+  ],
+  "use": [
+   "LEFT JOIN + GROUP BY দিয়ে report",
+   null,
+   null
+  ],
+  "debug": [
+   "Table বড় হওয়ার সঙ্গে ধীর হওয়া query",
+   "LEFT JOIN report-এ row হারিয়ে যাওয়া",
+   "একসঙ্গে অনেক request-এ stock-এর বেশি বিক্রি হয়ে যাওয়া"
+  ],
+  "build": [
+   "একটা e-commerce backend-এর normalized schema"
+  ]
+ },
+ "tasks": [
+  {
+   "title": "দোকানের database",
+   "goal": "সত্যিকারের একটা schema design করে query চালাও।",
+   "steps": [
+    "PK, FK আর CHECK সহ customers, products, orders, order_items বানাও।",
+    "নমুনা data ঢোকাও (generate_series কাজে লাগবে)।",
+    "লেখো: প্রতি মাসের আয়, সেরা ৫ product, যেসব customer-এর order নেই।",
+    "ভুল data ঢোকানোর চেষ্টা করে দেখো constraint কীভাবে ফিরিয়ে দেয়।"
+   ]
+  },
+  {
+   "title": "Index lab",
+   "goal": "Index কীভাবে plan বদলে দেয় দেখো।",
+   "steps": [
+    "generate_series দিয়ে ১০ লাখ order ঢোকাও।",
+    "customer_id ধরে খোঁজা আর created_at ধরে সাজানো একটা query-তে EXPLAIN ANALYZE দাও।",
+    "একটা composite index যোগ করো; আগের আর পরের plan ও সময় মেলাও।",
+    "বাড়তি তিনটা index সহ আর ছাড়া 100k row ঢোকাও; সময় মেলাও।"
+   ]
+  }
+ ],
+ "lessons": {
+  "postgres-relational": {
+   "title": "Relational model: table, key আর constraint",
+   "summary": "Table, row, column, primary ও foreign key, আর data রক্ষা করা constraint।",
+   "simple": "Relational database data রাখে **table**-এ (row আর column)। **Key** দিয়ে row চেনা যায় আর table জোড়া যায়। **Constraint** হলো এমন নিয়ম যা database নিজে মানায়, তাই যে code-ই লিখুক না কেন ভুল data ঢুকতে পারে না।",
+   "technical": "- **Table**: একই column-ওয়ালা কতগুলো row। প্রতিটি **column**-এর type থাকে: `integer`, `bigint`, `text`, `varchar(n)`, `numeric(10,2)` (নিখুঁত দশমিক, টাকার জন্য), `boolean`, `timestamptz` (time zone সহ সময়, এটাই নাও), `jsonb`, `uuid`।\n- **Primary key (PK)**: প্রতিটি row আলাদা করে চেনায়; মানে `NOT NULL` + `UNIQUE`, আর একটা index-ও তৈরি হয়। `id bigint GENERATED ALWAYS AS IDENTITY` বা একটা `uuid`।\n- **Foreign key (FK)**: যে column অন্য table-এর PK-কে নির্দেশ করে, আর **referential integrity** বজায় রাখে (যে customer নেই তার order হবে না)। Parent মুছলে কী হবে ঠিক করে `ON DELETE CASCADE | RESTRICT | SET NULL`।\n- আরও constraint: `NOT NULL`, `UNIQUE`, `CHECK (total >= 0)`, `DEFAULT now()`।\n\nসম্পর্ক: **one-to-many** (customer → orders: FK থাকে orders-এ), **many-to-many** (orders ↔ products: দুটো FK-ওয়ালা মাঝের table `order_items`), **one-to-one** (user → profile: UNIQUE সহ FK)।\n\nশুধু Python-এ না রেখে constraint কেন database-এ? কারণ data আসে অনেক পথে: migration, script, admin, আরেকটা service, একসঙ্গে আসা request। সবগুলো একসঙ্গে, atomic ভাবে দেখে শুধু database। একই email দিয়ে একই মুহূর্তে দুজন signup করলে তা ঠেকানোর একমাত্র ভরসাযোগ্য উপায় `UNIQUE` constraint।",
+   "analogy": "Table হলো কড়া নিয়মের spreadsheet: প্রতিটি row-র একটা ID card আছে (primary key), অন্যদিকে নির্দেশ করলে সেখানে সত্যিকারের row থাকতে হবে (foreign key), আর যে লিখছে তাকে বিশ্বাস না করে spreadsheet নিজেই ভুল লেখা ফিরিয়ে দেয় (constraint)।",
+   "example": {
+    "explain": "প্রতিটি নিয়ম (আলাদা email, আসল customer, শূন্যের কম না এমন total, অনুমোদিত status) PostgreSQL নিজেই মানায়। Order আছে এমন customer মুছতে গেলে ফিরিয়ে দেয়।"
+   },
+   "terms": [
+    [
+     null,
+     "Row চেনার মান, যা আলাদা এবং কখনো null না।"
+    ],
+    [
+     null,
+     "অন্য table-এর key-কে নির্দেশ করা column।"
+    ],
+    [
+     null,
+     "নির্দেশ সবসময় সত্যিকারের row-র দিকে থাকে।"
+    ],
+    [
+     null,
+     "সত্য/মিথ্যা নিয়ম, যা প্রতিটি row-কে মানতে হয়।"
+    ],
+    [
+     null,
+     "UTC-তে রাখা সময়, দেখানো হয় time zone সহ।"
+    ]
+   ],
+   "remember": [
+    "PK চেনায়, FK জোড়ে, constraint রক্ষা করে।",
+    "অটল নিয়ম শুধু app code-এ না, database-এও রাখো।",
+    "টাকার জন্য numeric, সময়ের জন্য timestamptz।"
+   ],
+   "mistakes": [
+    "শুধু Python-এ দেখা যে মানটা আলাদা কি না (race condition)।",
+    "টাকার জন্য `float`।",
+    "কয়েক দেশে চলা app-এ time zone ছাড়া `timestamp`।"
+   ],
+   "interview": [
+    "App আগে থেকেই যাচাই করলে DB-তে constraint কেন?",
+    "Many-to-many সম্পর্ক কীভাবে model করবে?"
+   ],
+   "practice": [
+    "বানাতে পারবে: users, posts, tags-এর schema (many-to-many)?",
+    "বোঝাতে পারবে: ON DELETE CASCADE আর RESTRICT কী করে।"
+   ]
+  },
+  "postgres-sql-crud": {
+   "title": "SQL: SELECT, INSERT, UPDATE, DELETE",
+   "summary": "চারটা মূল statement দিয়ে data পড়া আর বদলানো।",
+   "simple": "Database-কে প্রশ্ন করা আর data বদলানোর ভাষা হলো SQL। চারটা statement-এই বেশিরভাগ কাজ হয়: `SELECT` (পড়া), `INSERT` (যোগ করা), `UPDATE` (বদলানো), `DELETE` (মোছা)।",
+   "technical": "```sql\nSELECT id, email FROM customers\nWHERE created_at >= now() - interval '7 days'\nORDER BY created_at DESC\nLIMIT 20;\n```\nকোনটার পর কোনটা হিসাব হয়: `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY` → `LIMIT`। তাই SELECT-এ দেওয়া alias WHERE-এ ব্যবহার করা যায় না।\n\n- `NULL` মানে অজানা: `IS NULL` / `IS NOT NULL` লেখো; `= NULL` কখনো সত্য হয় না।\n- Pattern: `WHERE email ILIKE '%@gmail.com'`; কয়েকটার মধ্যে একটা: `WHERE status IN ('new','paid')`; সীমার মধ্যে: `BETWEEN`।\n- `INSERT INTO customers (email) VALUES ('a@x.io') RETURNING id;` এখানে `RETURNING` তৈরি হওয়া মান ফেরত দেয়।\n- Upsert: `INSERT ... ON CONFLICT (email) DO UPDATE SET ...` বা `DO NOTHING`।\n- `UPDATE orders SET status = 'paid' WHERE id = 42;`\n- `DELETE FROM orders WHERE id = 42;`\n\n**WHERE ছাড়া** `UPDATE` বা `DELETE` সব row-র উপর কাজ করে। হাতে চালালে আগে একই শর্তে `SELECT` চালিয়ে দেখো, বা `BEGIN; ... ROLLBACK;`-এর ভেতরে রেখে যাচাই করো।\n\nApplication code থেকে **সবসময় parameterized query** দাও (`cursor.execute(\"... WHERE email = %s\", [email])`)। User-এর input সরাসরি SQL লেখায় বসানোই SQL injection।",
+   "analogy": "SELECT হলো librarian-কে বলা \"এই লেখকের সব বই দিন, নতুনগুলো আগে, মাত্র দশটা\"। WHERE ছাড়া UPDATE হলো তাকে বিল্ডিং-এর সব বইয়ের label বদলে দিতে বলা।",
+   "example": {
+    "explain": "RETURNING থাকায় id-র জন্য দ্বিতীয় query লাগে না। শেষ লাইনটা NULL-এর সেই চেনা bug।"
+   },
+   "terms": [
+    [
+     null,
+     "Row ছেঁকে নেয়।"
+    ],
+    [
+     null,
+     "INSERT/UPDATE/DELETE থেকে মান ফেরত দেয়।"
+    ],
+    [
+     null,
+     "না থাকলে insert, সংঘাত হলে update।"
+    ],
+    [
+     null,
+     "অজানা/না থাকা মান; IS NULL দিয়ে দেখতে হয়।"
+    ],
+    [
+     null,
+     "মানগুলো SQL-এর লেখা থেকে আলাদাভাবে পাঠানো।"
+    ]
+   ],
+   "remember": [
+    "`IS NULL`, কখনো `= NULL` না।",
+    "UPDATE/DELETE: আগে WHERE লেখো।",
+    "প্রতিটি query parameterized করো।"
+   ],
+   "mistakes": [
+    "WHERE ছাড়া UPDATE/DELETE।",
+    "User-এর input দিয়ে f-string-এ SQL বানানো।",
+    "Application-এর query-তে `SELECT *` (সহজে ভাঙে, অপচয়)।"
+   ],
+   "interview": [
+    "SELECT-এর অংশগুলো কোন ক্রমে হিসাব হয়?",
+    "SQL injection কীভাবে ঠেকাবে?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: user settings table-এর জন্য একটা upsert লেখা?",
+    "Debug করতে পারবে: `WHERE col = NULL` দিলে 0 row আসে।"
+   ]
+  },
+  "postgres-joins-groupby": {
+   "title": "JOIN আর GROUP BY",
+   "summary": "কয়েকটা table মেলানো আর data-র সারাংশ করা।",
+   "simple": "**JOIN** একটা মিলের শর্ত (সাধারণত FK = PK) ধরে দুটো table-এর row একসঙ্গে আনে। **GROUP BY** row-গুলোকে দলে ভাগ করে, যাতে প্রতি দলের যোগফল, সংখ্যা আর গড় বের করা যায়।",
+   "technical": "- `INNER JOIN`: শুধু যেসব row দুদিকেই মেলে।\n- `LEFT JOIN`: বাম table-এর সব row; ডান দিকে মিল না থাকলে NULL। \"সব customer **আর** তাদের order, যাদের order নেই তারাও\" চাইলে এটা।\n- `RIGHT JOIN`: LEFT-এর উল্টো (কম ব্যবহার হয়)। `FULL OUTER JOIN`: দুদিকেরই সব row।\n\nযেসব row-র **মিল নেই** সেগুলো খুঁজতে (anti-join): `LEFT JOIN ... WHERE right.id IS NULL`, বা `WHERE NOT EXISTS (...)`।\n\n**চেনা ফাঁদ**: ডান table-এর শর্ত `WHERE`-এ দিলে LEFT JOIN আসলে INNER JOIN হয়ে যায়, কারণ NULL row শর্তে টেকে না। এমন শর্ত `ON`-এ দাও।\n\nAggregation: `count(*)`, `count(col)` (NULL ধরে না), `sum`, `avg`, `min`, `max`। Select করা প্রতিটি column হয় `GROUP BY`-তে থাকবে, নয় কোনো aggregate-এর ভেতরে। `WHERE` দল বানানোর **আগে** row ছাঁকে; `HAVING` দল বানানোর **পরে** দল ছাঁকে।\n\nOne-to-many table-এর সঙ্গে join করলে row বেড়ে যায়: orders আর order_items join করে `sum(orders.total)` দিলে একই টাকা কয়েকবার যোগ হয়। আগে subquery-তে aggregate করো, বা সঠিক স্তরে যোগ করো।",
+   "analogy": "INNER JOIN হলো অতিথির তালিকা আর RSVP মেলানো: শুধু যাদের নাম দুই তালিকাতেই আছে তারা আসে। LEFT JOIN তালিকার সবাইকে রাখে, আর যারা উত্তর দেয়নি তাদের RSVP-র ঘর ফাঁকা থাকে।",
+   "example": {
+    "explain": "যাদের paid order নেই তাদের জন্য `count(o.id)` 0 গোনে (count(*) হলে 1 আসতো)। Status-এর শর্ত ON-এ থাকায় মিল না থাকা customer-রাও থেকে যায়।"
+   },
+   "terms": [
+    [
+     null,
+     "শুধু মিলে যাওয়া row।"
+    ],
+    [
+     null,
+     "বামের সব row, ডানে না থাকলে NULL।"
+    ],
+    [
+     null,
+     "মিল নেই এমন row: LEFT JOIN … IS NULL বা NOT EXISTS।"
+    ],
+    [
+     null,
+     "GROUP BY-র পরে লাগানো ছাঁকনি।"
+    ],
+    [
+     null,
+     "একটা row কী বোঝায়; আলাদা grain মেশালে একই জিনিস কয়েকবার গোনা হয়।"
+    ]
+   ],
+   "remember": [
+    "LEFT JOIN + ডান table-এ WHERE = না চাইতেই INNER JOIN।",
+    "দল বানানোর আগে WHERE, পরে HAVING।",
+    "`count(col)` NULL গোনে না; `count(*)` গোনে।"
+   ],
+   "mistakes": [
+    "One-to-many table join করে একই মান কয়েকবার যোগ করা।",
+    "LEFT JOIN-এ `count(*)` দিয়ে 0-র জায়গায় 1 পাওয়া।",
+    "GROUP BY-তে নেই এমন সাধারণ column select করা।"
+   ],
+   "interview": [
+    "INNER আর LEFT JOIN-এর পার্থক্য কী?",
+    "WHERE-এর বদলে HAVING কখন?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: গত মাসে আয়ের হিসাবে সেরা ৫ product?",
+    "Debug করতে পারবে: LEFT JOIN report থেকে order ছাড়া customer-রা চুপচাপ বাদ পড়ছে।"
+   ]
+  },
+  "postgres-indexes-explain": {
+   "title": "Index, EXPLAIN আর query দ্রুত করা",
+   "summary": "Index কেন খোঁজা দ্রুত করে, তার খরচ কী, আর query plan কীভাবে পড়তে হয়।",
+   "simple": "**Index** হলো আলাদা, সাজানো একটা কাঠামো, যা দিয়ে database পুরো table না পড়েই row খুঁজে পায়। বইয়ের শেষের index-এর মতো। এতে পড়া দ্রুত হয়, কিন্তু জায়গা লাগে আর লেখা ধীর হয়।",
+   "technical": "PostgreSQL-এর default index হলো **B-tree**: সমান ভাগে সাজানো একটা tree। এক কোটি row-র table-এ `WHERE email = 'a@x.io'` খোঁজা তখন **sequential scan** (সব পড়া, O(n)) থেকে **index scan**-এ (কয়েকটা page পড়া, ~O(log n)) নেমে আসে। B-tree দিয়ে সীমা ধরে খোঁজা (`<`, `>`, `BETWEEN`), `ORDER BY`, আর শুরু মেলানো `LIKE 'abc%'`-ও হয়।\n\nকখন index উল্টো ক্ষতি করে:\n- প্রতিটি `INSERT`/`UPDATE`/`DELETE`-এ table-এর সব index-ও বদলাতে হয়: index বেশি = লেখা ধীর।\n- Disk আর memory নেয়।\n- যে column-এ একই মান অনেক row-তে (যেমন boolean, যার 50% true) সেখানে লাভ কম; planner সেটা বাদও দিতে পারে।\n- Column-এর উপর function বসালে সাধারণ index কাজে লাগে না: `WHERE lower(email) = ...`-এর জন্য লাগে expression index `ON (lower(email))`। শুরুতে wildcard থাকা `LIKE '%abc'` B-tree ব্যবহার করতে পারে না।\n\n**Composite index** `(customer_id, created_at)` শুধু `customer_id` ধরে বা `customer_id + created_at` ধরে খোঁজায় কাজে লাগে, শুধু `created_at` ধরে লাগে না (leftmost-prefix নিয়ম)। আরও ধরন: GIN (jsonb, full-text, array), partial index (`WHERE status = 'new'`)।\n\n**EXPLAIN** plan দেখায়; **EXPLAIN ANALYZE** query সত্যিই চালিয়ে আসল সময় আর row-র সংখ্যা দেখায়। খেয়াল করো: বড় table-এ `Seq Scan`, আন্দাজ আর আসল row-র মধ্যে বড় ফারাক (পরিসংখ্যান নতুন করতে `ANALYZE` চালাও), আর sort disk-এ চলে যাওয়া।",
+   "analogy": "Index ছাড়া \"photosynthesis\" খুঁজতে পুরো বই পড়তে হয়। Index থাকলে শেষের পাতা উল্টে page নম্বর দেখে সোজা সেখানে যাও। কিন্তু বই যতবার বদলাবে, index-ও ততবার বদলাতে হবে।",
+   "example": {
+    "explain": "Composite index শর্ত আর sort দুটোর সঙ্গেই মেলে, তাই Postgres ক্রম ধরে ২০টা row পড়েই থেমে যায়। `CONCURRENTLY` চালু table-এ লেখা না আটকে index বানায়।"
+   },
+   "terms": [
+    [
+     null,
+     "Default index, সমান ভাগে সাজানো।"
+    ],
+    [
+     null,
+     "Table-এর প্রতিটি row পড়া।"
+    ],
+    [
+     null,
+     "শর্তে কত ভাগ row মেলে; কম মিললে বেশি selective।"
+    ],
+    [
+     null,
+     "কয়েকটা column-এর উপর index; leftmost-prefix নিয়ম চলে।"
+    ],
+    [
+     null,
+     "চালানো plan আসল সময় সহ দেখায়।"
+    ]
+   ],
+   "remember": [
+    "বারবার চলা query-তে যা দিয়ে filter, join আর sort করো তাতে index দাও।",
+    "Index পড়া দ্রুত করে, লেখা ধীর করে।",
+    "আন্দাজ না, EXPLAIN ANALYZE দিয়ে মাপো।"
+   ],
+   "mistakes": [
+    "'যদি লাগে' ভেবে সব column-এ index দেওয়া।",
+    "WHERE-এ index করা column-এর উপর function বসানো।",
+    "Composite index-এ column-এর ভুল ক্রম।"
+   ],
+   "interview": [
+    "Index কী, আর কখন তা ক্ষতি করে?",
+    "Leftmost-prefix নিয়ম ব্যাখ্যা করো।"
+   ],
+   "practice": [
+    "Debug করতে পারবে: table কয়েক মিলিয়ন row হওয়ার পরে query ধীর হয়ে গেছে?",
+    "ব্যবহার করতে পারবে: EXPLAIN plan পড়ে কোথায় আটকাচ্ছে বের করা।"
+   ]
+  },
+  "postgres-transactions": {
+   "title": "Transaction, ACID, normalization আর Django-র সঙ্গে PostgreSQL",
+   "summary": "কয়েকটা পরিবর্তন একসঙ্গে atomic করা, isolation বোঝা, normalized schema design আর Django জোড়া।",
+   "simple": "**Transaction** কয়েকটা statement-কে একসঙ্গে বাঁধে: হয় সব সফল, নয় সব বাতিল। **ACID** বলে কী কী নিশ্চয়তা পাওয়া যায়। **Normalization** table এমনভাবে সাজায় যাতে একই data বারবার না থাকে আর পরস্পরবিরোধী না হয়।",
+   "technical": "**ACID**:\n- **Atomicity**: হয় সবটা, নয় কিছুই না। টাকা পাঠালে একজনের কাটবে আর অন্যজনের যোগ হবে, নয়তো কোনোটাই হবে না।\n- **Consistency**: আগে আর পরে constraint ঠিক থাকে।\n- **Isolation**: একসঙ্গে চলা transaction একে অন্যের অর্ধেক হওয়া কাজ দেখে না। PostgreSQL-এর default **READ COMMITTED**; `REPEATABLE READ` আর `SERIALIZABLE` আরও কড়া (serialization failure হলে আবার চেষ্টা করতে হতে পারে)।\n- **Durability**: একবার commit হলে crash হলেও থাকে (write-ahead log)।\n\n`BEGIN; ... COMMIT;` বা `ROLLBACK;`। পড়ে-বদলে-লেখার race-এ (দুটো request একই stock কমাচ্ছে) row lock করো: `SELECT ... FOR UPDATE`, বা এক statement-এই atomic ভাবে করো: `UPDATE products SET stock = stock - 1 WHERE id = 7 AND stock > 0`।\n\n**Normalization**: 1NF (প্রতি ঘরে একটাই মান, `phone1, phone2`-এর মতো column না), 2NF/3NF (key না এমন প্রতিটি column নির্ভর করবে key-র উপর, পুরো key-র উপর, আর key ছাড়া কিছুর উপর না)। সহজ কথায়: একটা তথ্য একবারই রাখো (customer-এর email থাকবে `customers`-এ, প্রতিটি order-এ copy না)। পড়া দ্রুত করতে denormalize করলে জেনে-বুঝে করো, আর copy-গুলো মিলিয়ে রাখার ব্যবস্থা রাখো।\n\n**Django + PostgreSQL**: `psycopg` (v3) বা `psycopg2` install করো, `DATABASES` ঠিক করো (ENGINE `django.db.backends.postgresql`, credential আসবে environment variable থেকে)। `transaction.atomic()` একটা block মুড়ে দেয়; `select_for_update()` row lock করে; `F()` atomic update করে। Production-এ connection pooler (PgBouncer) বা স্থায়ী connection-এর জন্য `CONN_MAX_AGE` ব্যবহার করো।",
+   "analogy": "Transaction হলো bank-এ টাকা পাঠানোর slip: teller হয় দুটো অংশই শেষ করে, নয় slip ছিঁড়ে ফেলে। Isolation হলো সিল না পড়া পর্যন্ত এক teller আরেকজনের slip দেখতে পায় না।",
+   "example": {
+    "explain": "Row lock থাকায় একসঙ্গে আসা দুটো order দুটোই stock=1 দেখতে পারে না। `atomic()`-এর ভেতরে কোনো exception হলে stock-এর পরিবর্তন আর order তৈরি একসঙ্গেই বাতিল হয়।"
+   },
+   "terms": [
+    [
+     null,
+     "এমন কাজ যা পুরোটা একসঙ্গে commit বা rollback হয়।"
+    ],
+    [
+     null,
+     null
+    ],
+    [
+     null,
+     "একসঙ্গে চলা transaction একে অন্যের কতটা দেখতে পায়।"
+    ],
+    [
+     null,
+     "Transaction শেষ না হওয়া পর্যন্ত row lock।"
+    ],
+    [
+     null,
+     "গোলমাল এড়াতে একটা তথ্য একবারই রাখা।"
+    ]
+   ],
+   "remember": [
+    "কয়েক ধাপের লেখা একটা transaction-এর ভেতরে রাখো।",
+    "Row lock বা একটাই atomic UPDATE দিয়ে race ঠেকাও।",
+    "তথ্য একবারই রাখো; denormalize করলে জেনে-বুঝে।"
+   ],
+   "mistakes": [
+    "Lock ছাড়া পড়ে তারপর লেখা (lost update)।",
+    "HTTP call চলার সময়ও lock ধরে রাখা লম্বা transaction।",
+    "settings.py-তে সরাসরি DB credential লেখা।"
+   ],
+   "interview": [
+    "টাকা পাঠানোর উদাহরণ দিয়ে ACID বোঝাও।",
+    "Stock-এর শেষ জিনিসটা দুজনের কাছে বিক্রি হওয়া কীভাবে ঠেকাবে?"
+   ],
+   "practice": [
+    "বানাতে পারবে: একসঙ্গে অনেকে চালালেও নিরাপদ এমন টাকা পাঠানোর function?",
+    "Debug করতে পারবে: দুজন user-ই শেষ টিকিটটা কিনে ফেলেছে।"
+   ]
+  }
+ }
+}

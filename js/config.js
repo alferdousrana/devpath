@@ -17,7 +17,7 @@ export const firebaseConfig = {
 
 export const APP = {
   name: "DevPath",
-  version: "1.0.0",
+  version: "1.1.0",
   defaultTrack: "backend",
   passPercent: 70,          // default exam pass threshold
   weakAccuracy: 0.7,        // topic accuracy below this = weak

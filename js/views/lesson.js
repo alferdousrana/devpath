@@ -2,6 +2,7 @@ import C, { lessonInfo } from "../content.js";
 import * as db from "../db.js";
 import { completeLesson, isDone, stats } from "../progress.js";
 import { esc, md, inline, codeBlock, blocks, icon, empty, toast } from "../components/ui.js";
+import { tr } from "../i18n.js";
 import * as bm from "../bookmarks.js";
 
 export default function lessonView({ el, params, navigate }) {
@@ -17,16 +18,16 @@ export default function lessonView({ el, params, navigate }) {
   const doneInModule = m.lessons.filter((x) => isDone(x.id)).length;
 
   const sections = [
-    ["simple", "Simple explanation", md(l.simple)],
-    ["technical", "Technical explanation", md(l.technical)],
-    ["analogy", "Real-world analogy", `<div class="callout">${md(l.analogy)}</div>`],
-    ["example", "Example", `${codeBlock(l.example.code, l.example.lang)}${md(l.example.explain)}`],
-    ["terms", "Important terms", `<dl class="terms">${l.terms.map(([t, d]) => `<div><dt>${inline(t)}</dt><dd>${inline(d)}</dd></div>`).join("")}</dl>`],
-    ["remember", "What you must remember", `<div class="callout pass"><ul>${l.remember.map((x) => `<li>${inline(x)}</li>`).join("")}</ul></div>`],
-    ["mistakes", "Common mistakes", `<div class="callout warn"><ul>${l.mistakes.map((x) => `<li>${inline(x)}</li>`).join("")}</ul></div>`],
-    ["interview", "Interview questions", `<ol>${l.interview.map((x) => `<li>${inline(x)}</li>`).join("")}</ol><p class="sub">Answer out loud or in your notes before checking the lesson again. Explaining is the test.</p>`],
-    ["practice", "Practice questions", `<ol>${l.practice.map((x) => `<li>${inline(x)}</li>`).join("")}</ol>
-      ${qCount ? `<a class="btn-ghost" href="#/practice?lesson=${l.id}&start=1">Answer ${qCount} MCQs on this lesson</a>` : ""}`]
+    ["simple", tr("Simple explanation"), md(l.simple)],
+    ["technical", tr("Technical explanation"), md(l.technical)],
+    ["analogy", tr("Real-world analogy"), `<div class="callout">${md(l.analogy)}</div>`],
+    ["example", tr("Example"), `${codeBlock(l.example.code, l.example.lang)}${md(l.example.explain)}`],
+    ["terms", tr("Important terms"), `<dl class="terms">${l.terms.map(([t, d]) => `<div><dt>${inline(t)}</dt><dd>${inline(d)}</dd></div>`).join("")}</dl>`],
+    ["remember", tr("What you must remember"), `<div class="callout pass"><ul>${l.remember.map((x) => `<li>${inline(x)}</li>`).join("")}</ul></div>`],
+    ["mistakes", tr("Common mistakes"), `<div class="callout warn"><ul>${l.mistakes.map((x) => `<li>${inline(x)}</li>`).join("")}</ul></div>`],
+    ["interview", tr("Interview questions"), `<ol>${l.interview.map((x) => `<li>${inline(x)}</li>`).join("")}</ol><p class="sub">${tr("Answer out loud or in your notes before checking the lesson again. Explaining is the test.")}</p>`],
+    ["practice", tr("Practice questions"), `<ol>${l.practice.map((x) => `<li>${inline(x)}</li>`).join("")}</ol>
+      ${qCount ? `<a class="btn-ghost" href="#/practice?lesson=${l.id}&start=1">${tr("Answer {n} MCQs on this lesson", { n: qCount })}</a>` : ""}`]
   ];
 
   el.innerHTML = `
@@ -43,21 +44,21 @@ export default function lessonView({ el, params, navigate }) {
     <article class="lesson-body">
       ${sections.map(([id, title, body]) => `<section id="s-${id}" aria-labelledby="h-${id}"><h2 id="h-${id}">${title}</h2>${body}</section>`).join("")}
       <div class="lesson-foot">
-        ${prev ? `<a class="btn-ghost" href="#/lesson/${prev.id}">Previous: ${esc(prev.title)}</a>` : `<a class="btn-ghost" href="#/module/${m.id}">Module overview</a>`}
-        <button class="btn ${done ? "pass" : ""}" id="complete" type="button" ${done ? "disabled" : ""}>${done ? `${icon("check", "sm")} Completed` : "Mark as complete"}</button>
-        ${next ? `<a class="btn-ghost" href="#/lesson/${next.id}">Next: ${esc(next.title)}</a>` : nextModule ? `<a class="btn-ghost" href="#/module/${nextModule.id}">Next module: ${esc(nextModule.title)}</a>` : `<a class="btn-ghost" href="#/exams">Exam center</a>`}
+        ${prev ? `<a class="btn-ghost" href="#/lesson/${prev.id}">${tr("Previous")}: ${esc(prev.title)}</a>` : `<a class="btn-ghost" href="#/module/${m.id}">Module overview</a>`}
+        <button class="btn ${done ? "pass" : ""}" id="complete" type="button" ${done ? "disabled" : ""}>${done ? `${icon("check", "sm")} ${tr("Completed")}` : tr("Mark as complete")}</button>
+        ${next ? `<a class="btn-ghost" href="#/lesson/${next.id}">${tr("Next")}: ${esc(next.title)}</a>` : nextModule ? `<a class="btn-ghost" href="#/module/${nextModule.id}">${tr("Next module")}: ${esc(nextModule.title)}</a>` : `<a class="btn-ghost" href="#/exams">Exam center</a>`}
       </div>
     </article>
     <aside class="lesson-aside">
-      <nav class="card tight toc" aria-label="On this page"><strong>On this page</strong>${sections.map(([id, t]) => `<a href="#/lesson/${l.id}" data-jump="s-${id}">${t}</a>`).join("")}</nav>
+      <nav class="card tight toc" aria-label="On this page"><strong>${tr("On this page")}</strong>${sections.map(([id, t]) => `<a href="#/lesson/${l.id}" data-jump="s-${id}">${t}</a>`).join("")}</nav>
       <section class="card tight" aria-labelledby="note-h">
-        <h3 id="note-h">${icon("note", "sm")} Personal note</h3>
+        <h3 id="note-h">${icon("note", "sm")} ${tr("Personal note")}</h3>
         <label for="note" class="sr-only">Personal note for this lesson</label>
-        <textarea id="note" maxlength="20000" placeholder="Write it in your own words. Notes save on this device instantly and sync when online.">${esc(note)}</textarea>
+        <textarea id="note" maxlength="20000" placeholder="${tr("Write it in your own words. Notes save on this device instantly and sync when online.")}">${esc(note)}</textarea>
         <div class="sub" id="noteState">${note ? "Saved" : ""}</div>
       </section>
-      <section class="card tight"><h3>After this lesson</h3>
-        <a class="btn-ghost sm wide" href="#/practice?module=${m.id}&count=5&mode=mini&start=1">Take a 5-question mini quiz</a></section>
+      <section class="card tight"><h3>${tr("After this lesson")}</h3>
+        <a class="btn-ghost sm wide" href="#/practice?module=${m.id}&count=5&mode=mini&start=1">${tr("Take a 5-question mini quiz")}</a></section>
     </aside>
   </div>`;
 
@@ -72,7 +73,7 @@ export default function lessonView({ el, params, navigate }) {
     b.disabled = true;
     await completeLesson(l.id);
     b.classList.add("pass");
-    b.innerHTML = `${icon("check", "sm")} Completed`;
+    b.innerHTML = `${icon("check", "sm")} ${tr("Completed")}`;
     const s = stats();
     const mod = s.modules.find((x) => x.id === m.id);
     toast(mod.completed === mod.total ? `${m.title}: all lessons complete. Try the module exam.` : "Lesson complete.", { type: "ok" });

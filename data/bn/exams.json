@@ -1,0 +1,44 @@
+{
+ "exam-track-a-full": {
+  "description": "12টি module থেকে সমানভাবে নেওয়া 40টি প্রশ্ন। আসল পরীক্ষা এটাই।"
+ },
+ "exam-track-a-quick": {
+  "description": "সব module মিলিয়ে 20টি প্রশ্ন, এখন কোথায় আছো তা দ্রুত বোঝার জন্য।"
+ },
+ "exam-linux": {
+  "description": "Linux Basics module থেকে এলোমেলোভাবে নেওয়া 10টি প্রশ্ন।"
+ },
+ "exam-git": {
+  "description": "Git & GitHub module থেকে এলোমেলোভাবে নেওয়া 10টি প্রশ্ন।"
+ },
+ "exam-python": {
+  "description": "Python module থেকে এলোমেলোভাবে নেওয়া 10টি প্রশ্ন।"
+ },
+ "exam-django": {
+  "description": "Django / Django REST Framework module থেকে এলোমেলোভাবে নেওয়া 10টি প্রশ্ন।"
+ },
+ "exam-rest": {
+  "description": "REST API module থেকে এলোমেলোভাবে নেওয়া 10টি প্রশ্ন।"
+ },
+ "exam-postgres": {
+  "description": "PostgreSQL module থেকে এলোমেলোভাবে নেওয়া 10টি প্রশ্ন।"
+ },
+ "exam-docker": {
+  "description": "Docker & Docker Compose module থেকে এলোমেলোভাবে নেওয়া 10টি প্রশ্ন।"
+ },
+ "exam-http": {
+  "description": "HTTP / HTTPS module থেকে এলোমেলোভাবে নেওয়া 10টি প্রশ্ন।"
+ },
+ "exam-dns": {
+  "description": "DNS Basics module থেকে এলোমেলোভাবে নেওয়া 10টি প্রশ্ন।"
+ },
+ "exam-ssh": {
+  "description": "SSH module থেকে এলোমেলোভাবে নেওয়া 9টি প্রশ্ন।"
+ },
+ "exam-env": {
+  "description": "Environment Variables module থেকে এলোমেলোভাবে নেওয়া 8টি প্রশ্ন।"
+ },
+ "exam-networking": {
+  "description": "Basic Networking module থেকে এলোমেলোভাবে নেওয়া 10টি প্রশ্ন।"
+ }
+}

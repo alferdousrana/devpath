@@ -1,5 +1,6 @@
 import { examDef, buildExam, saveProgress, loadProgress, clearProgress, submitExam } from "../exam.js";
 import { questionHtml } from "../components/quizRunner.js";
+import { tr } from "../i18n.js";
 import { esc, inline, fmtClock, empty, confirmBox, modal, icon } from "../components/ui.js";
 
 const L = "ABCD";
@@ -46,15 +47,15 @@ export default function examView({ el, params, navigate }) {
     el.innerHTML = `
     <div class="exam-layout">
       <div>
-        <div class="quiz-top"><strong>${esc(def.title)}</strong><span>Question ${session.index + 1} of ${session.total}</span></div>
+        <div class="quiz-top"><strong>${esc(def.title)}</strong><span>${tr("Question {n} of {total}", { n: session.index + 1, total: session.total })}</span></div>
         <div class="card">
           ${questionHtml(q)}
           <ul class="options">${it.order.map((oi, pos) => `<li><button type="button" class="opt ${it.chosen === oi ? "picked" : ""}" data-oi="${oi}" aria-pressed="${it.chosen === oi}"><span class="letter">${L[pos]}</span><span>${inline(q.options[oi])}</span></button></li>`).join("")}</ul>
-          <div class="row" style="margin-top:1rem"><button class="btn-ghost sm ${it.flagged ? "on" : ""}" id="flag" type="button" aria-pressed="${it.flagged}">${icon("flag", "sm")} ${it.flagged ? "Flagged" : "Flag for review"}</button>
-          ${it.chosen !== null ? `<button class="btn-ghost sm" id="clear" type="button">Clear answer</button>` : ""}</div>
+          <div class="row" style="margin-top:1rem"><button class="btn-ghost sm ${it.flagged ? "on" : ""}" id="flag" type="button" aria-pressed="${it.flagged}">${icon("flag", "sm")} ${it.flagged ? tr("Flagged") : tr("Flag for review")}</button>
+          ${it.chosen !== null ? `<button class="btn-ghost sm" id="clear" type="button">${tr("Clear answer")}</button>` : ""}</div>
         </div>
-        <div class="quiz-nav"><button class="btn-ghost" id="prev" type="button" ${session.index === 0 ? "disabled" : ""}>Previous</button>
-          ${session.index + 1 < session.total ? `<button class="btn" id="next" type="button">Next</button>` : `<button class="btn" id="submit2" type="button">Submit exam</button>`}</div>
+        <div class="quiz-nav"><button class="btn-ghost" id="prev" type="button" ${session.index === 0 ? "disabled" : ""}>${tr("Previous")}</button>
+          ${session.index + 1 < session.total ? `<button class="btn" id="next" type="button">${tr("Next")}</button>` : `<button class="btn" id="submit2" type="button">${tr("Submit exam")}</button>`}</div>
       </div>
       <aside class="exam-side card tight">
         <div class="row between"><span class="sub">Time left</span><span class="timer" id="timer">${fmtClock((deadline - Date.now()) / 1000)}</span></div>
@@ -62,7 +63,7 @@ export default function examView({ el, params, navigate }) {
         <details class="pal-details" ${paletteOpen ? "open" : ""}><summary>Jump to question</summary>
         <div class="palette" role="navigation" aria-label="Question navigation">${session.items.map((x, i) => `<button type="button" data-go="${i}" class="${x.chosen !== null ? "answered" : ""} ${x.flagged ? "flagged" : ""} ${i === session.index ? "current" : ""}" aria-label="Question ${i + 1}${x.chosen !== null ? ", answered" : ""}${x.flagged ? ", flagged" : ""}">${i + 1}</button>`).join("")}</div>
         </details>
-        <button class="btn wide" id="submit" type="button" style="margin-top:1rem">Submit exam</button>
+        <button class="btn wide" id="submit" type="button" style="margin-top:1rem">${tr("Submit exam")}</button>
       </aside>
     </div>`;
     el.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => { session.answer(Number(b.dataset.oi)); persist(); render(); }));

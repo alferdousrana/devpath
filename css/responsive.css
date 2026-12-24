@@ -1,7 +1,7 @@
 /* Breakpoints: ≤1100 compact desktop, ≤900 tablet, ≤680 phone */
 @media (max-width: 1100px) {
   .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lesson-wrap { grid-template-columns: 1fr; }
+  .lesson-wrap { grid-template-columns: minmax(0, 1fr); }
   .lesson-aside { position: static; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
   .lesson-aside .toc { display: none; }
 }
@@ -54,5 +54,13 @@
   .quiz-nav .btn, .quiz-nav .btn-ghost { flex: 1; }
   .sync-pill span { display: none; }
   .sync-pill { padding: .45rem; }
+  .topbar { gap: 8px; }
+  .topbar .icon-btn { flex: none; }
+  .lesson-body .btn-ghost { white-space: normal; }
+  .lesson-body :not(pre) > code { overflow-wrap: anywhere; }
+}
+@media (max-width: 400px) {
+  .lang-btn span { padding: 0 .5rem; }
+  .topbar .brand > span:not(.brand-mark) { display: none; }
 }
 @media (min-width: 681px) and (max-width: 900px) { .search { max-width: none; } }

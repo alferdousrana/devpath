@@ -10,7 +10,7 @@
   --accent-grad: linear-gradient(120deg, var(--indigo), var(--violet));
   --glass: rgba(21, 27, 48, .72);
   --shadow: 0 10px 30px -12px rgba(3, 6, 20, .7);
-  --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: "IBM Plex Sans", "Hind Siliguri", "Noto Sans Bengali", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --r-sm: 6px; --r: 10px; --r-lg: 16px;
   --side-w: 248px; --top-h: 60px; --bottom-h: 64px;
@@ -103,6 +103,14 @@ hr { border: 0; border-top: 1px solid var(--line-soft); margin: var(--s5) 0; }
 .sync-pill[data-state="local"] i { background: var(--violet); }
 .icon-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-soft); background: transparent; color: var(--muted); cursor: pointer; }
 .icon-btn:hover { color: var(--text); background: var(--raised); }
+.lang-btn { display: inline-flex; align-items: center; flex: none; height: 38px; padding: 3px; border: 1px solid var(--line-soft); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.lang-btn span { display: grid; place-items: center; height: 100%; padding: 0 .6rem; border-radius: 999px; line-height: 1; }
+.lang-btn span.on { background: var(--indigo); color: #fff; }
+.lang-btn:hover span:not(.on) { color: var(--text); }
+.lang-btn:disabled { opacity: .6; cursor: progress; }
+/* Bangla letters are taller and have marks above and below the line. */
+html[lang="bn"] body { line-height: 1.75; }
+html[lang="bn"] :is(h1, h2, h3, h4) { line-height: 1.4; letter-spacing: 0; }
 #main { flex: 1; padding: var(--s5) var(--s5) var(--s7); width: 100%; max-width: 1180px; margin: 0 auto; outline: none; }
 .mobile-only, .mobile-search { display: none; }
 .bottomnav { display: none; }

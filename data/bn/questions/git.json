@@ -1,0 +1,116 @@
+{
+ "git-q01": {
+  "question": "কোনটা ঠিক?",
+  "explanation": "Git তোমার machine-এ পুরোপুরি offline চলে। GitHub যোগ করে hosting, pull request আর CI।",
+  "options": [
+   "GitHub আর Git একই program",
+   "Git ব্যবহার করতে GitHub লাগবেই",
+   "Git একটা website",
+   "Git একটা version-control tool; GitHub Git repository রাখে আর দলগত কাজের সুবিধা যোগ করে"
+  ]
+ },
+ "git-q02": {
+  "question": "`a.py` আর `b.py` দুটোই edit করেছো, কিন্তু পরের commit-এ শুধু `a.py` চাও। কী চালাবে?",
+  "explanation": "Staging area দিয়ে ঠিক করা যায় পরের snapshot-এ কী থাকবে। `-a` আর `add .` দিলে b.py-ও ঢুকে যেত।",
+  "options": [
+   "`git add a.py`, তারপর `git commit`",
+   null,
+   "`git add .`, তারপর `git commit`",
+   null
+  ]
+ },
+ "git-q03": {
+  "question": "পরের commit-এর জন্য stage করা পরিবর্তন কোন command দেখায়?",
+  "explanation": "শুধু `git diff` working tree-কে index-এর সঙ্গে মেলায় (unstaged)। `--staged` index-কে শেষ commit-এর সঙ্গে মেলায়।"
+ },
+ "git-q04": {
+  "question": "main থেকে branch বানিয়ে দুবার commit করলে; main-এ নতুন commit নেই। এবার main-এ merge করলে কী হয়?",
+  "explanation": "দুদিকে আলাদা কাজ না থাকলে Git শুধু pointer সরায়। দুদিকেই নতুন commit থাকলে (বা `--no-ff` দিলে) তবেই merge commit হয়।",
+  "options": [
+   "Git নিজে থেকেই rebase করে",
+   "সবসময় conflict হয়",
+   "Fast-forward: main-এর pointer তোমার branch-এর মাথায় চলে যায়",
+   "দুই parent-ওয়ালা merge commit তৈরি হয়"
+  ]
+ },
+ "git-q05": {
+  "question": "টেকনিক্যালি Git branch কী?",
+  "explanation": "এজন্যই branch বানাতে সময় বা জায়গা প্রায় লাগেই না।",
+  "options": [
+   "Project folder-এর পুরো একটা copy",
+   "একটা commit-এর দিকে নির্দেশ করা pointer, যা সরানো যায়",
+   "আলাদা একটা repository",
+   "History-র একটা zip archive"
+  ]
+ },
+ "git-q06": {
+  "question": "`git fetch` কী করে?",
+  "explanation": "`pull` = fetch + merge/rebase। Fetch সবসময় নিরাপদ।",
+  "options": [
+   "তোমার commit upload করে",
+   "Remote-এর পরিবর্তন তোমার file-এ merge করে",
+   "Local branch মুছে দেয়",
+   "নতুন commit নামিয়ে remote-tracking branch-এ রাখে, তোমার কাজের branch না বদলে"
+  ]
+ },
+ "git-q07": {
+  "question": "`git push` reject হলো: remote-এ এমন কাজ আছে যা তোমার কাছে নেই। সবচেয়ে ভালো সমাধান?",
+  "explanation": "আগে অন্যদের commit মিলিয়ে নাও। Force-push করলে তাদের কাজ মুছে যেত।",
+  "options": [
+   "`git pull --rebase` (বা pull), conflict থাকলে মেটাও, তারপর push",
+   "Remote branch মুছে দেওয়া",
+   "Repo আবার clone করা",
+   null
+  ]
+ },
+ "git-q08": {
+  "question": "Pull request হলো…",
+  "explanation": "PR থাকে GitHub/GitLab-এ। তাতে diff, CI-এর ফল আর review দেখা যায়।",
+  "options": [
+   "একটা branch review আর merge করার জন্য hosting platform-এর feature",
+   "Commit মোছার একটা উপায়",
+   "Download করার একটা Git command",
+   "`git pull`-এরই আরেক নাম"
+  ]
+ },
+ "git-q09": {
+  "question": "অন্যরা আগেই pull করেছে এমন branch কেন rebase করা উচিত না?",
+  "explanation": "সহকর্মীদের কাজ পুরোনো commit-এর উপর দাঁড়িয়ে; তুমি rebase করলে তাদের একই commit দুবার থাকা history-র জট ছাড়াতে হয়।",
+  "options": [
+   "Rebase merge-এর চেয়ে ধীর",
+   "Rebase শুধু নিজের computer-এ চলে",
+   "Rebase file মুছে দেয়",
+   "Rebase commit-গুলো নতুন SHA দিয়ে লেখে, তাই অন্যদের history তোমারটা থেকে আলাদা হয়ে যায়"
+  ]
+ },
+ "git-q10": {
+  "question": "তুমি `.gitignore`-এ `.env` দিলে, তবু Git `.env`-কে modified দেখাচ্ছে। কেন?",
+  "explanation": "`git rm --cached .env` চালাও, commit করো, আর যেহেতু আগে commit হয়েছিল, ভেতরের secret-গুলো বদলে ফেলো।",
+  "options": [
+   "Pattern-এর শুরুতে slash লাগে",
+   ".gitignore-এর জন্য restart লাগে",
+   "File-টা আগে থেকেই track হচ্ছে; ignore-এর নিয়ম শুধু untracked file-এ খাটে",
+   ".gitignore শুধু GitHub-এ কাজ করে"
+  ]
+ },
+ "git-q11": {
+  "question": "Public repo-তে API key সহ একটা commit push করে ফেলেছো। প্রথমে কী করবে?",
+  "explanation": "Key history-তে আছে, আর bot হয়তো এর মধ্যেই নিয়ে নিয়েছে। আগে বদলাও; history পরিষ্কার পরের কাজ।",
+  "options": [
+   "Repo private করা",
+   "File-এর নাম বদলানো",
+   "সঙ্গে সঙ্গে key বাতিল করে বদলানো",
+   "লাইনটা মুছে আবার commit করা"
+  ]
+ },
+ "git-q12": {
+  "question": "Merge-এর সময় conflict-ওয়ালা file edit করে চিহ্নগুলো মুছেছো। এরপর?",
+  "explanation": "`git add` দিলে conflict মেটানো ধরা হয়; commit দিলে merge শেষ হয় (rebase-এর সময় `git rebase --continue`)।",
+  "options": [
+   "`git add <file>`, তারপর `git commit`",
+   null,
+   "কিছুই না, Git নিজে বুঝে নেয়",
+   null
+  ]
+ }
+}

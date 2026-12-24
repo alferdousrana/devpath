@@ -1,25 +1,29 @@
-import C, { moduleById } from "../content.js";
+import C, { moduleById, english } from "../content.js";
+import { getLang } from "../i18n.js";
 import { esc } from "../components/ui.js";
 
-let index = null;
+let index = null, indexLang = null;
 function build() {
   index = [];
+  indexLang = getLang();
+  // Match English and Bangla whichever is showing; results show the current language.
+  const both = (o, text) => { const now = text(o), en = english(o) === o ? now : text(english(o)); return now === en ? now : `${now} ${en}`; };
   const add = (group, title, ctx, href, title_, body) => index.push({ group, title, ctx, href, t: (title_ || title).toLowerCase(), b: (body || "").toLowerCase() });
   for (const m of C.modules) {
-    add("Modules", m.title, m.tagline, `#/module/${m.id}`, m.title, `${m.tagline} ${m.overview}`);
-    for (const [name, desc] of m.concepts) add("Concepts", name, `${m.title}: ${desc}`, `#/module/${m.id}`, name, desc);
+    add("Modules", m.title, m.tagline, `#/module/${m.id}`, m.title, both(m, (x) => `${x.tagline} ${x.overview}`));
+    m.concepts.forEach(([name, desc], i) => add("Concepts", name, `${m.title}: ${desc}`, `#/module/${m.id}`, name, both(m, (x) => x.concepts[i][1])));
     for (const l of m.lessons) {
-      add("Lessons", `${m.title} → ${l.title}`, l.summary, `#/lesson/${l.id}`, l.title, `${l.summary} ${l.simple} ${l.technical} ${l.terms.map((t) => t.join(" ")).join(" ")}`);
-      for (const [term, def] of l.terms) add("Concepts", term, `${m.title} → ${l.title}: ${def}`, `#/lesson/${l.id}`, term, def);
+      add("Lessons", `${m.title} → ${l.title}`, l.summary, `#/lesson/${l.id}`, both(l, (x) => x.title), both(l, (x) => `${x.summary} ${x.simple} ${x.technical} ${x.terms.map((t) => t.join(" ")).join(" ")}`));
+      l.terms.forEach(([term, def], i) => add("Concepts", term, `${m.title} → ${l.title}: ${def}`, `#/lesson/${l.id}`, term, both(l, (x) => x.terms[i][1])));
     }
   }
-  for (const q of C.questions) add("MCQs", q.question, `${moduleById(q.module)?.title} · ${q.topic}`, `#/practice?ids=${q.id}&start=1&label=Search%20result`, q.question, `${q.topic} ${q.options.join(" ")} ${q.explanation}`);
-  for (const q of C.logic) add("Logic practice", q.title, q.category, `#/logic?id=${q.id}`, `${q.title} ${q.question}`, `${q.category} ${q.code || ""} ${q.explanation}`);
-  for (const c of C.coding) add("Coding challenges", c.title, c.category, `#/coding/${c.id}`, c.title, `${c.statement} ${c.category}`);
+  for (const q of C.questions) add("MCQs", q.question, `${moduleById(q.module)?.title} · ${q.topic}`, `#/practice?ids=${q.id}&start=1&label=Search%20result`, both(q, (x) => x.question), both(q, (x) => `${x.topic} ${x.options.join(" ")} ${x.explanation}`));
+  for (const q of C.logic) add("Logic practice", q.title, q.category, `#/logic?id=${q.id}`, both(q, (x) => `${x.title} ${x.question}`), both(q, (x) => `${x.category} ${x.code || ""} ${x.explanation}`));
+  for (const c of C.coding) add("Coding challenges", c.title, c.category, `#/coding/${c.id}`, both(c, (x) => x.title), both(c, (x) => `${x.statement} ${x.category}`));
 }
 
 export function search(q) {
-  if (!index) build();
+  if (!index || indexLang !== getLang()) build();
   const terms = q.toLowerCase().split(/\s+/).filter((t) => t.length > 1).slice(0, 6);
   if (!terms.length) return [];
   const out = [];

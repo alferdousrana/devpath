@@ -1,0 +1,106 @@
+{
+ "postgres-q01": {
+  "question": "Foreign key কী নিশ্চিত করে?",
+  "explanation": "Referential integrity: যে customer নেই তার জন্য order বানানো যায় না।",
+  "options": [
+   "Column-টা encrypt করা",
+   "যে row-কে নির্দেশ করা হচ্ছে তা parent table-এ আছে",
+   "দ্রুত full-text search",
+   "Column-এর মান আলাদা আলাদা"
+  ]
+ },
+ "postgres-q02": {
+  "question": "শুধু Python-এ না দেখে email-এ UNIQUE constraint database-এ কেন দেবে?",
+  "explanation": "Application code-এ আগে দেখে তারপর insert করাটা একটা race condition।",
+  "options": [
+   "Django-তে এটা বাধ্যতামূলক",
+   "একসঙ্গে আসা দুটো request দুটোই Python-এর যাচাই পার হয়ে যেতে পারে; শুধু DB দুটোকে atomic ভাবে দেখে",
+   "Python string তুলনা করতে পারে না",
+   "Constraint লেখার query দ্রুত করে"
+  ]
+ },
+ "postgres-q03": {
+  "question": "দামের জন্য কোন type ঠিক?",
+  "explanation": "numeric দশমিকের নিখুঁত হিসাব করে। Floating-point type-এ rounding-এর ভুল আসে।"
+ },
+ "postgres-q04": {
+  "question": "`SELECT count(*) FROM users WHERE deleted_at = NULL;` কী ফেরত দেয়?",
+  "explanation": "NULL-এর সঙ্গে তুলনা করলে NULL (অজানা) আসে, কখনো true না। `IS NULL` লেখো।",
+  "options": [
+   "সবসময় 0",
+   "সব user",
+   "মোছা হয়নি এমন user-এর সংখ্যা",
+   "একটা error"
+  ]
+ },
+ "postgres-q05": {
+  "question": "`UPDATE orders SET status = 'cancelled';` দিলে কী হয়?",
+  "explanation": "WHERE না থাকা মানে সব row। আগে SELECT দিয়ে বা BEGIN/ROLLBACK-এর ভেতরে দেখে নাও।",
+  "options": [
+   "orders-এর প্রতিটি row বদলে যায়",
+   "কিছুই না, WHERE বাধ্যতামূলক",
+   "শুধু শেষ order বদলায়",
+   "Postgres নিশ্চিত হতে জিজ্ঞেস করে"
+  ]
+ },
+ "postgres-q06": {
+  "question": "কোন Python code SQL injection থেকে নিরাপদ?",
+  "explanation": "Parameterized query মানটা আলাদাভাবে পাঠায়; driver কখনো সেটাকে SQL ভাবে না।"
+ },
+ "postgres-q07": {
+  "question": "কোন join সব customer দেয়, যাদের order নেই তাদেরও?",
+  "explanation": "LEFT JOIN বামের প্রতিটি row রাখে, আর মিল না থাকলে NULL বসায়।"
+ },
+ "postgres-q08": {
+  "question": "`customers LEFT JOIN orders` query-তে `WHERE orders.status = 'paid'` যোগ করতেই order ছাড়া customer-রা উধাও। কেন?",
+  "explanation": "মিল না থাকা row রাখতে চাইলে ডান table-এর শর্ত ON-এ দিতে হয়।",
+  "options": [
+   "customers-এ একটা status column লাগবে",
+   "NULL status WHERE-এর শর্তে টেকে না, ফলে এটা আসলে INNER JOIN হয়ে যায়; শর্তটা ON-এ নাও",
+   "LEFT JOIN-এ WHERE চলে না",
+   "Status-এ index লাগবে"
+  ]
+ },
+ "postgres-q09": {
+  "question": "`sum(total) > 1000`-এর মতো aggregate-এর উপর শর্ত দেয় কোনটা?",
+  "explanation": "WHERE চলে দল বানানোর আগে, তখনো aggregate তৈরি হয়নি। HAVING চলে পরে।"
+ },
+ "postgres-q10": {
+  "question": "একটা table-এ অনেক index দেওয়ার অসুবিধা কী?",
+  "explanation": "প্রতিবার লেখার সময় প্রতিটি index-ও আপডেট করতে হয়।",
+  "options": [
+   "SELECT ধীর হয়ে যায়",
+   "Transaction বন্ধ হয়ে যায়",
+   "Constraint কাজ করে না",
+   "লেখা (INSERT/UPDATE/DELETE) ধীর হয় আর জায়গা বেশি লাগে"
+  ]
+ },
+ "postgres-q11": {
+  "question": "`(customer_id, created_at)`-এ index আছে। কোন query এটা ভালোভাবে ব্যবহার করতে পারে না?",
+  "explanation": "Leftmost-prefix নিয়ম: index আগে customer_id ধরে সাজানো, তাই শুধু created_at ধরে ক্রমে খোঁজা যায় না।"
+ },
+ "postgres-q12": {
+  "question": "`email`-এ index আছে, তবু `WHERE lower(email) = 'a@x.io'` sequential scan করছে। সমাধান?",
+  "explanation": "সাধারণ index কাঁচা মান রাখে; function-এর ফলাফলের জন্য আলাদা expression index লাগে (বা citext ব্যবহার করো)।",
+  "options": [
+   "work_mem বাড়ানো",
+   "(lower(email))-এর উপর একটা expression index বানানো",
+   "তার বদলে LIKE ব্যবহার করা",
+   "Index আবার বানানো"
+  ]
+ },
+ "postgres-q13": {
+  "question": "ACID-এর কোন বৈশিষ্ট্য 'হয় সবটা, নয় কিছুই না' নিশ্চিত করে?",
+  "explanation": "একটা statement ব্যর্থ হলে পুরো transaction rollback হয়।"
+ },
+ "postgres-q14": {
+  "question": "দুটো request stock=1 পড়ল, দুটোই ভাবল stock আছে, দুটোই order বানাল। কোনটা এটা ঠেকায়?",
+  "explanation": "দ্বিতীয় transaction lock-এর জন্য অপেক্ষা করে, তারপর দেখে stock=0।",
+  "options": [
+   "আরও বড় server",
+   "Stock-এর মান cache করা",
+   "Transaction-এর ভেতরে SELECT ... FOR UPDATE দিয়ে row lock করা (বা atomic UPDATE ... WHERE stock > 0)",
+   "stock-এ index দেওয়া"
+  ]
+ }
+}
