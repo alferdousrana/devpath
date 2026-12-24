@@ -1,0 +1,367 @@
+{
+ "tagline": "প্রতিটি server, container আর cloud VM-এর নিচে যে operating system চলে।",
+ "overview": "Backend code Linux-এই চলে: production-এ তোমার Django app, তোমার Docker container, তোমার CI runner। এই module শেষে terminal-এ তুমি স্বচ্ছন্দে কাজ করতে পারবে: filesystem-এ ঘোরাফেরা, log পড়া, permission error ঠিক করা, process ও package সামলানো, আর pipe ও redirection দিয়ে command জোড়া লাগানো।\n\nModule-টা ইচ্ছা করেই হাতে-কলমে সাজানো। প্রতিটি lesson-এর শেষে সত্যিকারের terminal-এ করে দেখার মতো কাজ আছে। Ubuntu, Windows-এর WSL, বা `docker run -it ubuntu bash` container, যেকোনোটাতে করতে পারো।",
+ "objectives": [
+  "Absolute ও relative path ব্যবহার করে আত্মবিশ্বাসের সঙ্গে filesystem-এ চলাফেরা করা ও পরিবর্তন আনা।",
+  "less, tail, grep আর find দিয়ে log ও code পড়া এবং খোঁজা।",
+  "Permission ও ownership পড়া ও বদলানো, আর Permission denied-এর কারণ বের করা।",
+  "Process দেখা ও বন্ধ করা, service ও package সামলানো।",
+  "Pipe, redirection, exit code আর environment variable দিয়ে command জোড়া লাগানো।"
+ ],
+ "concepts": [
+  [
+   null,
+   "OS-এর মূল অংশ, যা hardware, process আর memory সামলায়।"
+  ],
+  [
+   null,
+   "একটাই tree, যার শুরু `/` থেকে।"
+  ],
+  [
+   null,
+   "Owner, group আর others-এর জন্য rwx।"
+  ],
+  [
+   null,
+   "চলমান একটা program, যার একটা PID আছে।"
+  ],
+  [
+   null,
+   "stdin, stdout, stderr; এগুলো pipe আর redirection দিয়ে জোড়া হয়।"
+  ]
+ ],
+ "notes": [
+  "ফেলে দেওয়া যায় এমন container-এ practice করো: `docker run -it --rm ubuntu bash`।",
+  "`man command` বা `command --help` দিলে প্রতিটি flag-এর বর্ণনা পাবে।",
+  "Permission error কখনো `chmod 777` দিয়ে বা সবকিছু root হিসেবে চালিয়ে ঠিক করবে না।"
+ ],
+ "checkpoints": {
+  "explain": [
+   "Kernel-এর উপরে distribution বাড়তি কী যোগ করে",
+   "`-rwxr-x---` মানে কী",
+   "SIGTERM আর SIGKILL-এর পার্থক্য"
+  ],
+  "use": [
+   "একটা directory-র ভেতরের সবচেয়ে বড় ১০টা file বের করা",
+   "একটা service-এর log live দেখা",
+   "একটা script executable করে চালানো"
+  ],
+  "debug": [
+   "Script বা directory-তে Permission denied error",
+   "100% CPU-তে আটকে থাকা process",
+   "এমন cron job যেটা একটা command খুঁজে পাচ্ছে না"
+  ],
+  "build": [
+   "একটা log file-এর সারাংশ দেয় এমন shell one-liner",
+   "Project-এর folder কাঠামো বানিয়ে দেয় এমন ছোট setup script"
+  ]
+ },
+ "tasks": [
+  {
+   "title": "Log গোয়েন্দা",
+   "goal": "সত্যিকারের একটা log-এ দেখা, খোঁজা আর pipe করার tool-গুলো practice করো।",
+   "steps": [
+    "একটা log জোগাড় করো: `journalctl -n 2000 > sys.log` (বা /var/log-এর যেকোনো file)।",
+    "grep দিয়ে গোনো কত লাইনে 'error' আছে (ছোট বা বড় হাতের যেভাবেই লেখা থাকুক)।",
+    "`tr`, `sort`, `uniq -c`, `sort -rn`, `head` দিয়ে error লাইনগুলোর সবচেয়ে বেশি আসা ৫টা শব্দ দেখাও।",
+    "ফলাফল `report.txt`-এ save করো আর `date >> report.txt` দিয়ে শেষে তারিখ যোগ করো।"
+   ]
+  },
+  {
+   "title": "Permission lab",
+   "goal": "File আর directory-তে r, w ও x কীভাবে কাজ করে তা নিজে করে বোঝো।",
+   "steps": [
+    "`lab/secret.txt` বানাও এবং তার উপর `chmod 600` চালাও।",
+    "কিছু লেখা echo করে এমন একটা `hello.sh` script বানাও; `chmod u+x` দেওয়ার আগে ও পরে চালিয়ে দেখো।",
+    "`chmod 100 lab` দাও (শুধু execute), তারপর `ls lab` আর `cat lab/secret.txt` দুটোই চালিয়ে দেখো। ফলাফল কেন এমন হলো ব্যাখ্যা করো।",
+    "`chmod 755 lab` দিয়ে আগের অবস্থায় ফেরাও।"
+   ]
+  }
+ ],
+ "lessons": {
+  "linux-intro-shell": {
+   "title": "Linux কী, distribution আর shell",
+   "summary": "Kernel, distribution, আর terminal ও shell কীভাবে একসঙ্গে কাজ করে।",
+   "simple": "Linux হলো সেই operating system যা বেশিরভাগ server, container আর cloud machine চালায়। তুমি এর সঙ্গে কথা বলো **shell** দিয়ে: এটা এমন একটা program যা তোমার লেখা command পড়ে আর চালায়।",
+   "technical": "একদম ঠিকভাবে বললে **Linux** হলো শুধু *kernel*: মূল program, যা CPU scheduling, memory, device, filesystem আর networking সামলায়। একটা **distribution** (Ubuntu, Debian, Fedora, Alpine, Arch) সেই kernel-এর সঙ্গে GNU tools, একটা package manager, একটা init system (সাধারণত systemd) আর কিছু default setting জুড়ে দেয়।\n\n- **Debian/Ubuntu** ব্যবহার করে `apt` আর `.deb` package। Server ও Docker base image-এ খুব প্রচলিত।\n- **Fedora/RHEL/Rocky** ব্যবহার করে `dnf` আর `.rpm` package। বড় প্রতিষ্ঠানে প্রচলিত।\n- **Alpine** ব্যবহার করে `apk` আর musl libc। খুব ছোট, তাই container-এ জনপ্রিয়।\n\n**Terminal** (terminal emulator) হলো window-টা। **Shell** (bash, zsh, sh) হলো তার ভেতরে চলা program, যা তোমার input বোঝে। একটা command line ভাগ হয় command আর argument-এ: `ls -l /etc`-এ `ls` হলো program, `-l` একটা option, `/etc` একটা argument। Shell program খুঁজে পায় `PATH` environment variable-এ লেখা directory-গুলোতে খুঁজে।\n\nLinux-এ সবকিছুর permission যাচাই হয় একজন **user** ধরে। `root` (UID 0) সবকিছু করতে পারে; সাধারণত তুমি regular user হিসেবে কাজ করবে, আর যে একটা command-এ বাড়তি ক্ষমতা লাগে শুধু সেটায় `sudo` দেবে।",
+   "analogy": "Kernel হলো restaurant-এর রান্নাঘর, distribution হলো পুরো restaurant (menu, কর্মী, সাজসজ্জা), আর shell হলো waiter, যে তোমার order হুবহু শুনে রান্নাঘরে পৌঁছে দেয়।",
+   "example": {
+    "explain": "`uname` kernel-এর তথ্য দেয়, `/etc/os-release` দেয় distribution-এর তথ্য: দুটো আলাদা স্তর। `which` দেখায় shell আসলে কোন file-টা চালাবে।"
+   },
+   "terms": [
+    [
+     null,
+     "OS-এর মূল অংশ: process, memory, device, filesystem, networking।"
+    ],
+    [
+     null,
+     "Kernel + userland tools + package manager + default setting।"
+    ],
+    [
+     null,
+     "Command বুঝে চালানোর program, যেমন bash বা zsh।"
+    ],
+    [
+     null,
+     "Colon দিয়ে আলাদা করা directory-র তালিকা, যেখানে shell command খোঁজে।"
+    ],
+    [
+     null,
+     "Superuser, UID 0।"
+    ]
+   ],
+   "remember": [
+    "Linux = kernel; Ubuntu/Debian/Alpine = distribution।",
+    "Shell command, option আর argument আলাদা করে বোঝে।",
+    "root হিসেবে কাজ না করে শুধু দরকারি একটা command-এ `sudo` দাও।"
+   ],
+   "mistakes": [
+    "\"Permission error এড়াতে\" সবকিছু root হিসেবে চালানো।",
+    "Terminal (window) আর shell (interpreter) গুলিয়ে ফেলা।",
+    "সব distro-তে `apt` চলে ধরে নেওয়া। Alpine-এ `apk`, Fedora-তে `dnf`।"
+   ],
+   "interview": [
+    "Linux kernel আর distribution-এর মধ্যে পার্থক্য কী?",
+    "তুমি `python3` লিখলে shell কীভাবে program-টা খুঁজে পায়?"
+   ],
+   "practice": [
+    "বোঝাতে পারবে: Enter চাপা থেকে program চলা পর্যন্ত মাঝখানে কী কী ঘটে?",
+    "ব্যবহার করতে পারবে: যেকোনো machine-এ kernel version, distro-র নাম আর shell বের করা।"
+   ]
+  },
+  "linux-files-navigation": {
+   "title": "Filesystem ও চলাফেরা: pwd, ls, cd, mkdir, touch, cp, mv, rm",
+   "summary": "Directory tree, আর তাতে ঘোরাফেরা ও পরিবর্তন করার command।",
+   "simple": "Linux-এ একটাই directory tree আছে, যার শুরু `/` থেকে। তুমি সবসময় কোনো না কোনো directory-র \"ভেতরে\" থাকো, আর file সরানো, copy করা ও মোছার command সেই জায়গা ধরে কাজ করে।",
+   "technical": "উপরের স্তরের গুরুত্বপূর্ণ directory: `/home` (user-দের file), `/etc` (configuration), `/var` (log, বদলাতে থাকা data: `/var/log`), `/usr` (install করা program), `/tmp` (সাময়িক), `/bin` ও `/sbin` (জরুরি binary), `/dev` (device), `/proc` (kernel/process-এর live তথ্য)।\n\n**Absolute path** শুরু হয় `/` থেকে (`/etc/nginx/nginx.conf`)। **Relative path** শুরু হয় এখন যে directory-তে আছো সেখান থেকে (`../logs`)। `.` মানে বর্তমান directory, `..` মানে তার উপরেরটা, `~` মানে তোমার home।\n\n- `pwd` দেখায় তুমি এখন কোন directory-তে। `cd dir` দিয়ে directory বদলাও; শুধু `cd` দিলে home-এ যায়; `cd -` আগের জায়গায় ফেরায়।\n- `ls -la` সব file (লুকানো dotfile সহ) বিস্তারিত দেখায়: permission, owner, size, তারিখ।\n- `mkdir -p a/b/c` ভেতরে ভেতরে directory বানায়, আগে থেকে থাকলেও error দেয় না।\n- `touch file` খালি file বানায় বা তার timestamp আপডেট করে।\n- `cp src dst` copy করে; `cp -r dir1 dir2` ভেতরের সবকিছু সহ directory copy করে।\n- `mv src dst` সরায় **অথবা নাম বদলায়** (দুটো একই কাজ)।\n- `rm file` মুছে দেয়; `rm -r dir` ভেতরের সবকিছু সহ মোছে। এখানে কোনো recycle bin নেই।\n\n`rm -rf` কখনো জিজ্ঞেস করে না। একটা বাড়তি space, মানে `rm -rf /tmp/x`-এর বদলে `rm -rf / tmp/x`, পুরো system নষ্ট করে দিতে পারে। আগে `ls` দিয়ে path যাচাই করো।",
+   "analogy": "Filesystem একটা বিল্ডিং। `/` হলো lobby, directory-গুলো তলা আর রুম, absolute path হলো পুরো ঠিকানা, আর relative path হলো \"তুমি যেখানে দাঁড়িয়ে আছো সেখান থেকে দুই দরজা পরে\"।",
+   "example": {
+    "explain": "`mkdir -p` একবারেই পুরো ধাপগুলো বানিয়ে দিয়েছে। `mv` এখানে নাম বদলেছে। `ls -la`-এর প্রথম অক্ষর (`d` বা `-`) বলে দেয় সেটা directory নাকি file।"
+   },
+   "terms": [
+    [
+     null,
+     "Root থেকে শুরু হওয়া path, যেমন `/var/log/syslog`।"
+    ],
+    [
+     null,
+     "বর্তমান directory থেকে শুরু হওয়া path, যেমন `../src`।"
+    ],
+    [
+     null,
+     "যার নাম `.` দিয়ে শুরু; `ls -a` দিলে দেখা যায়।"
+    ],
+    [
+     null,
+     "কাজটা directory এবং তার ভেতরের সবকিছুর উপর চালানো।"
+    ]
+   ],
+   "remember": [
+    "`mv` সরায়ও, নামও বদলায়।",
+    "`rm` স্থায়ী; `rm -rf` দেওয়ার আগে দুবার দেখো।",
+    "`/etc` = config, `/var/log` = log, `/home` = user।"
+   ],
+   "mistakes": [
+    "Directory copy করা বা মোছার সময় `-r` ভুলে যাওয়া।",
+    "Script/cron-এ relative path দেওয়া, অথচ সেগুলো অন্য directory থেকে চলে।",
+    "Quote ছাড়া filename-এ space: `rm my file` দুটো file মোছে।"
+   ],
+   "interview": [
+    "Absolute আর relative path-এর পার্থক্য কী?",
+    "Script-এ `cp -r` আর `rm -r` কেন বিপজ্জনক হতে পারে?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: শুধু relative path দিয়ে `~/lab/{logs,src}` বানিয়ে তাদের মধ্যে একটা file সরানো?",
+    "Debug করতে পারবে: একটা script তোমার home directory থেকে চলে, কিন্তু cron থেকে চলে না। কেন?"
+   ]
+  },
+  "linux-view-search": {
+   "title": "দেখা ও খোঁজা: cat, less, grep, find",
+   "summary": "File পড়া, log পাতা ধরে দেখা, লেখা খোঁজা আর file খুঁজে বের করা।",
+   "simple": "Server-এ debugging মানে বেশিরভাগ সময় file আর log পড়া। `cat` আর `less` file দেখায়; `grep` file-এর ভেতরে খোঁজে; `find` খোঁজে file-টাকেই।",
+   "technical": "- `cat file` পুরো file দেখায়। ছোট file-এর জন্য ভালো; 2 GB log-এ কোনো কাজের না।\n- `less file` পাতা ধরে দেখায়: Space/b দিয়ে নিচে-উপরে, `/word` দিয়ে খোঁজা, `n` পরের মিল, `G` একদম শেষে, `q` বের হওয়া।\n- `head -n 20 file` আর `tail -n 50 file` শুরু/শেষের অংশ দেখায়। `tail -f /var/log/app.log` নতুন লাইন আসার সঙ্গে সঙ্গে **live দেখাতে থাকে**। চলমান service দেখার জন্য এটা অপরিহার্য।\n- `grep \"ERROR\" app.log` মিলে যাওয়া লাইন দেখায়। কাজের flag: `-i` ছোট/বড় হাতের তফাত ধরে না, `-n` লাইন নম্বর, `-r` directory-র ভেতরে ভেতরে খোঁজে, `-v` উল্টো (যেগুলো মেলে না), `-c` গোনে, `-E` extended regex।\n- `find /var/log -name \"*.log\" -mtime -1` নাম আর বয়স ধরে file খোঁজে (গত এক দিনে বদলেছে এমন)। আরও শর্ত: `-type f`/`-type d`, `-size +100M`। `-exec cmd {} \\;` প্রতিটি ফলাফলের উপর একটা command চালায়।\n\nসহজ নিয়ম: **grep খোঁজে ভেতরের লেখা, find খোঁজে নাম আর metadata।**",
+   "analogy": "`find` হলো library-র catalog (কোন বই, কোন তাকে)। `grep` হলো তাকের সব বইয়ের প্রতিটি পাতা পড়ে একটা বাক্য খোঁজা।",
+   "example": {
+    "explain": "একটা setting কোথায় ব্যবহার হয়েছে তা বের করার সবচেয়ে দ্রুত উপায় পুরো project-এ `grep -rn` চালানো। এখানে `find` একসঙ্গে type, নাম আর size দিয়ে ছেঁকেছে।"
+   },
+   "terms": [
+    [
+     null,
+     "File-এ নতুন লাইন লেখা হওয়ার সঙ্গে সঙ্গে তা দেখাতে থাকা।"
+    ],
+    [
+     null,
+     "Directory tree-র ভেতরে ভেতরে খোঁজা।"
+    ],
+    [
+     null,
+     "grep যে pattern-এর ভাষা ব্যবহার করে, যেমন `^ERROR` = ERROR দিয়ে শুরু হওয়া লাইন।"
+    ],
+    [
+     null,
+     "find-এর option, প্রতিটি মিলের জন্য একটা command চালায়।"
+    ]
+   ],
+   "remember": [
+    "বড় file-এ `less`, live log-এ `tail -f`।",
+    "grep = ভেতরের লেখা, find = file-এর নাম/metadata।",
+    "লাইন নম্বর সহ `grep -rn` হলো পুরো project-এ খোঁজার উপায়।"
+   ],
+   "mistakes": [
+    "বিশাল log file `cat` করে terminal ভাসিয়ে ফেলা।",
+    "`*` আছে এমন pattern-এ quote না দেওয়া, ফলে shell আগেই সেটা expand করে ফেলে।",
+    "কোনো সীমা ছাড়া `find /` চালিয়ে কয়েক মিনিট বসে থাকা।"
+   ],
+   "interview": [
+    "একটা bug আবার ঘটানোর সময় application-এর log কীভাবে দেখবে?",
+    "/var-এর নিচে 100 MB-র বড় সব file কীভাবে খুঁজবে?"
+   ],
+   "practice": [
+    "Debug করতে পারবে: আজকের log-এ 'timeout' আছে এমন সব লাইন লাইন নম্বর সহ বের করা?",
+    "ব্যবহার করতে পারবে: একটা find command দিয়ে ৭ দিনের পুরোনো `*.tmp` file মোছা?"
+   ]
+  },
+  "linux-permissions": {
+   "title": "Permission ও ownership: chmod, chown",
+   "summary": "rwx permission পড়া, chmod দিয়ে তা বদলানো, আর chown দিয়ে মালিকানা বদলানো।",
+   "simple": "প্রতিটি file-এর একজন **owner**, একটা **group**, আর কে **read**, **write** বা **execute** করতে পারবে তার permission থাকে। বেশিরভাগ \"Permission denied\" error আসে এখান থেকেই।",
+   "technical": "`ls -l` দেখায় `-rwxr-x---`। প্রথম অক্ষর (type)-এর পরে তিনটা করে অক্ষরের তিনটা ভাগ: **user (owner)**, **group**, **others**। `r`=read, `w`=write, `x`=execute (directory-র ক্ষেত্রে `x` মানে \"ভেতরে ঢুকতে পারবে\")।\n\nপ্রতিটি ভাগকে সংখ্যা হিসেবেও লেখা যায়: r=4, w=2, x=1, যোগ করে। তাই `rwx`=7, `r-x`=5, `r--`=4।\n- `chmod 755 script.sh` → owner rwx, group r-x, others r-x (program/directory-র জন্য স্বাভাবিক)।\n- `chmod 644 file.txt` → owner rw-, বাকিরা শুধু পড়তে পারে (file-এর জন্য স্বাভাবিক)।\n- `chmod 600 ~/.ssh/id_ed25519` → শুধু owner (private key-র জন্য বাধ্যতামূলক)।\n- অক্ষর দিয়ে লেখার নিয়ম: `chmod u+x deploy.sh`, `chmod go-w file`।\n\n`chown alice:www-data file` owner আর group বদলায় (root লাগে)। `chown -R` ভেতরের সবকিছুর উপর কাজ করে।\n\n`./script.sh` দিয়ে script চালাতে হলে `x` লাগে। `chmod 777` সবাইকে লেখার অনুমতি দিয়ে error \"ঠিক\" করে। এটা একটা security hole, server-এ কখনোই সঠিক সমাধান না।",
+   "analogy": "File একটা রুম, যার তিনটা চাবির গোছা: একটা owner-এর, একটা তার দলের (group), একটা বাকি সবার। প্রতিটি গোছা দিয়ে হয়তো দেখা যায় (r), জিনিস সরানো যায় (w), বা যন্ত্রপাতি ব্যবহার করা যায় (x)।",
+   "example": {
+    "explain": "Script-টার execute permission ছিল না। `u+x` শুধু owner-এর জন্য সেটা যোগ করে। Web server-এর file দেওয়া হয়েছে `www-data` user-কে, কারণ web server ওই user হিসেবেই চলে।"
+   },
+   "terms": [
+    [
+     null,
+     "যে তিন শ্রেণির উপর permission খাটে।"
+    ],
+    [
+     null,
+     "সংখ্যায় লেখা permission, যেমন 644, 755, 600।"
+    ],
+    [
+     null,
+     "Directory-তে ঢোকা আর ভেতরের নামগুলোতে যাওয়ার অনুমতি।"
+    ],
+    [
+     null,
+     "File-এর owner ও group বদলানো।"
+    ]
+   ],
+   "remember": [
+    "r=4, w=2, x=1; file-এ 644, directory/script-এ 755, গোপন জিনিসে 600।",
+    "Directory-তে ঢুকতে `x` লাগে।",
+    "Permission সমস্যা কখনো 777 দিয়ে ঠিক করবে না।"
+   ],
+   "mistakes": [
+    "সমাধান হিসেবে `chmod 777` দেওয়া।",
+    "পুরো tree-র owner বদলানোর সময় `-R` ভুলে যাওয়া।",
+    "Private SSH key-তে 644 permission রাখা। SSH সেটা ব্যবহার করতে রাজি হয় না।"
+   ],
+   "interview": [
+    "`chmod 640 file` মানে কী, কথায় বলো।",
+    "Web server /var/www-এর file পড়তে পারছে না। কীভাবে কারণ খুঁজবে?"
+   ],
+   "practice": [
+    "বোঝাতে পারবে: কেন একটা file পড়তে পারলেও তার parent directory-তে `cd` করতে পারো না?",
+    "ব্যবহার করতে পারবে: একটা script শুধু তার owner-এর জন্য executable করা।"
+   ]
+  },
+  "linux-processes-packages": {
+   "title": "Process ও package: ps, top, kill, apt",
+   "summary": "কী চলছে দেখা, থামানো, আর package manager দিয়ে software install করা।",
+   "simple": "চলমান প্রতিটি program একটা **process**, যার একটা নম্বর (PID) আছে। তুমি process-এর তালিকা দেখতে পারো, কে কত resource নিচ্ছে দেখতে পারো, আর থামানোর জন্য signal পাঠাতে পারো। Software install হয় distro-র **package manager** দিয়ে।",
+   "technical": "- `ps aux` সব process দেখায়, সঙ্গে user, PID, CPU%, MEM%, command। একসঙ্গে: `ps aux | grep gunicorn`।\n- `top` (বা `htop`) CPU/memory-র live ব্যবহার দেখায়; বের হতে `q`। Load average বলে কতগুলো process CPU চাইছে।\n- `kill PID` পাঠায় **SIGTERM (15)**: \"দয়া করে বন্ধ হও\"। Program গুছিয়ে নেওয়ার সুযোগ পায়। `kill -9 PID` পাঠায় **SIGKILL**: kernel সঙ্গে সঙ্গে থামিয়ে দেয়, গোছানোর সুযোগ নেই। আগে SIGTERM দাও।\n- `pkill -f name` command line মিলিয়ে kill করে। `Ctrl+C` সামনে চলা program-কে SIGINT পাঠায়।\n- `command &` background-এ চালায়; `jobs`, `fg` দিয়ে আবার সামনে আনা যায়।\n- Service (দীর্ঘ সময় চলা daemon) সামলায় systemd: `systemctl status nginx`, `systemctl restart nginx`, আর log দেখা `journalctl -u nginx -f` দিয়ে।\n\nPackage management (Debian/Ubuntu): `sudo apt update` package-এর তালিকা নতুন করে আনে; `sudo apt install postgresql` dependency সহ install করে; `apt remove` uninstall করে; `apt upgrade` install করা package-গুলোর নতুন version আনে। Package আসে signed repository থেকে, তাই যেখান-সেখান থেকে binary নামানোর চেয়ে নিরাপদ।",
+   "analogy": "SIGTERM হলো কর্মীকে বলা \"কাজ গুছিয়ে বাসায় যান\"। SIGKILL হলো security এসে কথার মাঝখানেই তাকে বের করে দেওয়া। দ্রুত হয়, কিন্তু কাজ save করার সুযোগ থাকে না।",
+   "example": {
+    "explain": "`[p]ython` একটা কৌশল, যাতে grep নিজের process লাইনটাকেই না ধরে। SIGTERM-ই যথেষ্ট ছিল; -9 লাগেনি।"
+   },
+   "terms": [
+    [
+     null,
+     "Process ID।"
+    ],
+    [
+     null,
+     "Process-কে পাঠানো বার্তা: SIGTERM (15), SIGKILL (9), SIGINT (2)।"
+    ],
+    [
+     null,
+     "দীর্ঘ সময় চলা background process, সাধারণত systemd সামলায়।"
+    ],
+    [
+     null,
+     "update শুধু তালিকা নতুন করে; upgrade নতুন version install করে।"
+    ]
+   ],
+   "remember": [
+    "`kill` = আগে SIGTERM; না থামলে তবেই `kill -9`।",
+    "`systemctl` service সামলায়, `journalctl -u` তার log দেখায়।",
+    "`apt install`-এর আগে `apt update`।"
+   ],
+   "mistakes": [
+    "শুরুতেই `kill -9` দেওয়া, ফলে যে data ঠিকমতো বন্ধ হলে save হতো তা হারানো।",
+    "`apt update` ভুলে গিয়ে 'package not found' পাওয়া।",
+    "আগে log না পড়েই service restart করা।"
+   ],
+   "interview": [
+    "SIGTERM আর SIGKILL-এর পার্থক্য কী?",
+    "একটা server-এর CPU 100%-এ। প্রথমে কী চালাবে?"
+   ],
+   "practice": [
+    "Debug করতে পারবে: সবচেয়ে বেশি memory নিচ্ছে কোন process, সেটা বের করে ভদ্রভাবে থামানো?",
+    "ব্যবহার করতে পারবে: systemctl দিয়ে একটা service install, চালু ও তার status দেখা।"
+   ]
+  },
+  "linux-pipes-env": {
+   "title": "Pipe, redirection আর environment variable",
+   "summary": "| দিয়ে command জোড়া, > ও 2> দিয়ে output file-এ পাঠানো, আর environment variable ব্যবহার।",
+   "simple": "Linux command-গুলো ছোট ছোট tool, যেগুলো তুমি জোড়া লাগাও। **Pipe** একটা command-এর output পরেরটায় পাঠায়। **Redirection** output পাঠায় file-এ। **Environment variable** program-এ setting পৌঁছে দেয়।",
+   "technical": "প্রতিটি process-এর তিনটা standard stream আছে: **stdin (0)**, **stdout (1)**, **stderr (2)**।\n- `cmd > out.txt` stdout file-এ লেখে (আগের লেখা মুছে যায়)। `>>` শেষে যোগ করে।\n- `cmd 2> err.txt` stderr file-এ পাঠায়। `cmd > all.log 2>&1` দুটোই এক file-এ পাঠায়।\n- `cmd < input.txt` stdin পড়ে file থেকে।\n- `cmd1 | cmd2` cmd1-এর stdout-কে cmd2-এর stdin-এ জোড়ে। Default-এ pipe দিয়ে শুধু stdout যায়।\n\nপরিচিত একটা pipeline: `cat access.log | cut -d' ' -f1 | sort | uniq -c | sort -rn | head` → সবচেয়ে বেশি আসা client IP।\n\n**Environment variable** হলো key=value জোড়া, যা child process উত্তরাধিকার সূত্রে পায়। `echo $HOME` একটা দেখায়, `env` সবগুলো দেখায়। `export API_URL=http://localhost:8000` এই shell আর তার child-দের জন্য set করে। `VAR=x cmd` শুধু ওই একটা command-এর জন্য set করে। স্থায়ীগুলো `~/.bashrc`-এ রাখো। সবচেয়ে গুরুত্বপূর্ণ হলো `PATH`: `export PATH=\"$HOME/.local/bin:$PATH\"`।\n\nExit code: 0 মানে সফল, অন্য যেকোনো কিছু মানে ব্যর্থ। `echo $?` শেষেরটা দেখায়। `cmd1 && cmd2`-তে cmd1 সফল হলে তবেই cmd2 চলে; `||` হলে ব্যর্থ হলে তবেই চলে।",
+   "analogy": "Pipe হলো assembly line: প্রতিটি কর্মী একটা কাজ করে পরের জনকে দেয়। Redirection হলো ঠিক করা তৈরি জিনিসটা তাকে (file) যাবে নাকি showcase-এ (তোমার screen)।",
+   "example": {
+    "explain": "পাঁচটা ছোট tool মিলে উত্তর দিল \"কে আমাদের server-এ সবচেয়ে বেশি আসে?\" `2>&1` error-গুলোও ধরেছে। এক command-এর assignment শুধু সেই একবারের জন্য export করা মানটাকে বদলে দিয়েছে।"
+   },
+   "terms": [
+    [
+     null,
+     "স্বাভাবিক output (1) আর error output (2)।"
+    ],
+    [
+     null,
+     "এক command-এর stdout পরেরটার stdin-এ জোড়ে।"
+    ],
+    [
+     null,
+     "stdout এখন যেখানে যাচ্ছে stderr-কেও সেখানে পাঠানো।"
+    ],
+    [
+     null,
+     "Variable-টা child process-দের কাছে দৃশ্যমান করা।"
+    ],
+    [
+     null,
+     "0 = সফল, শূন্য ছাড়া অন্য কিছু = ব্যর্থ।"
+    ]
+   ],
+   "remember": [
+    "`>` আগের লেখা মুছে লেখে, `>>` শেষে যোগ করে।",
+    "ক্রম গুরুত্বপূর্ণ: `> file 2>&1`, `2>&1 > file` নয়।",
+    "Child export করা env var পায়; child-এর পরিবর্তন parent কখনো দেখে না।"
+   ],
+   "mistakes": [
+    "Error-ও pipe দিয়ে যাবে ভাবা (সেগুলো যায় stderr-এ)।",
+    "যে file পড়ছো তাতেই `> config.txt`: পড়ার আগেই file খালি হয়ে যায়।",
+    "`export` ছাড়া variable set করে ভাবা program কেন দেখতে পাচ্ছে না।"
+   ],
+   "interview": [
+    "`cmd > out.log 2>&1` ব্যাখ্যা করো।",
+    "Python যে variable ব্যবহার করবে তার জন্য `export` কেন জরুরি?"
+   ],
+   "practice": [
+    "বানাতে পারবে: একটা log-এ প্রতি ঘণ্টায় কতটা ERROR লাইন আছে তা গোনার one-liner?",
+    "Debug করতে পারবে: একটা cron job `python` খুঁজে পাচ্ছে না। তার PATH-এ কী আলাদা?"
+   ]
+  }
+ }
+}

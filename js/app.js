@@ -3,7 +3,8 @@
 // → router. Views are lazy-loaded ES modules in js/views/.
 // ---------------------------------------------------------------------------
 import { APP } from "./config.js";
-import { loadContent } from "./content.js";
+import { loadContent, setContentLang } from "./content.js";
+import { getLang } from "./i18n.js";
 import { initAuth, onUser, currentUser } from "./auth.js";
 import * as db from "./db.js";
 import { startSync, stopSync, onSync, syncNow } from "./sync.js";
@@ -78,6 +79,45 @@ function renderShell() {
   $("#searchForm").onsubmit = (e) => { e.preventDefault(); const q = $("#searchInput").value.trim(); if (q) navigate(`/search?q=${encodeURIComponent(q)}`); };
   $("#themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
   paintThemeBtn();
+  $("#langBtn").onclick = () => setLang(getLang() === "bn" ? "en" : "bn");
+  paintLangBtn();
+}
+
+// ---------- Study language ----------
+function paintLangBtn() {
+  const bn = getLang() === "bn";
+  $("#langBtn").innerHTML = `<span lang="en" class="${bn ? "" : "on"}">EN</span><span lang="bn" class="${bn ? "on" : ""}">বাংলা</span>`;
+  $("#langBtn").setAttribute("aria-label", bn ? "Switch lessons to English" : "Switch lessons to Bangla");
+}
+export async function setLang(lang) {
+  if (lang === getLang()) return;
+  const btn = $("#langBtn");
+  btn.disabled = true;
+  try { await setContentLang(lang); }
+  catch (e) {
+    console.error(e);
+    toast("Couldn't load the Bangla content. Check your connection and try again.", { type: "error" });
+    return;
+  } finally { btn.disabled = false; paintLangBtn(); }
+  // A running quiz or a results page repaints itself and cancels the event, so
+  // nothing is lost. Every other page is simply rendered again.
+  if (!dispatchEvent(new CustomEvent("devpath:lang", { cancelable: true }))) return;
+  keepPlace = readingPlace();
+  resolve();
+}
+// Bangla and English differ in length, so remember the section being read
+// rather than the scroll offset.
+let keepPlace = null;
+function readingPlace() {
+  const top = $(".topbar").offsetHeight + 8;
+  const s = [...document.querySelectorAll("#main section[id]")].filter((x) => x.getBoundingClientRect().top <= top + 40).pop();
+  return s ? { id: s.id, offset: Math.min(s.getBoundingClientRect().top, top) } : { y: scrollY };
+}
+function restorePlace(p) {
+  const s = p.id && document.getElementById(p.id);
+  if (!s) return scrollTo(0, p.y || 0);
+  const r = s.getBoundingClientRect();
+  scrollTo(0, scrollY + r.top - Math.max(p.offset, 40 - r.height));
 }
 export function setTheme(t) { applyTheme(t); paintThemeBtn(); }
 function paintThemeBtn() {
@@ -149,7 +189,8 @@ onRoute(async ({ route: r, params, query, path }) => {
     if (seq !== renderSeq) return;
     void main.offsetWidth;
     main.classList.add("page-in");
-    window.scrollTo(0, 0);
+    if (keepPlace) restorePlace(keepPlace); else window.scrollTo(0, 0);
+    keepPlace = null;
     main.focus({ preventScroll: true });
   } catch (e) {
     console.error(e);

@@ -2,7 +2,8 @@ import * as db from "../db.js";
 import { merge, syncNow } from "../sync.js";
 import { goals } from "../progress.js";
 import { signOut } from "../auth.js";
-import { setTheme } from "../app.js";
+import { setTheme, setLang } from "../app.js";
+import { LANGS, getLang } from "../i18n.js";
 import { APP, DEFAULT_GOALS } from "../config.js";
 import { toast, confirmBox, esc } from "../components/ui.js";
 
@@ -18,6 +19,7 @@ export default function settings({ el, user }) {
   <div class="grid g2">
     <section class="card"><h2>Appearance</h2>
       <div class="field"><label>Theme</label><div class="seg" role="group" aria-label="Theme" id="theme">${[["dark", "Dark"], ["light", "Light"]].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${theme === v}">${t}</button>`).join("")}</div></div>
+      <div class="field"><label>Lesson language</label><div class="seg" role="group" aria-label="Lesson language" id="lang">${LANGS.map(([v, t]) => `<button type="button" lang="${v}" data-v="${v}" aria-pressed="${getLang() === v}">${t}</button>`).join("")}</div><small class="muted">Lessons, MCQs, Logic Lab and Coding Lab. Commands and technical terms stay in English.</small></div>
       <div class="field"><label>MCQ feedback by default</label><div class="seg" role="group" aria-label="Feedback" id="fb">${[["1", "After each answer"], ["0", "At the end"]].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(p.immediateFeedback !== false ? "1" : "0") === v}">${t}</button>`).join("")}</div></div>
     </section>
     <section class="card"><h2>Daily and weekly goals</h2>
@@ -40,6 +42,7 @@ export default function settings({ el, user }) {
 
   const saveProfile = (patch) => db.put("profile", "main", { ...(db.get("profile", "main") || {}), ...patch });
   el.querySelector("#theme").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; setTheme(b.dataset.v); saveProfile({ theme: b.dataset.v }); el.querySelectorAll("#theme button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
+  el.querySelector("#lang").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) setLang(b.dataset.v); });
   el.querySelector("#fb").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; saveProfile({ immediateFeedback: b.dataset.v === "1" }); el.querySelectorAll("#fb button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); toast("Saved.", { type: "ok" }); });
   el.querySelector("#goals").addEventListener("submit", async (e) => {
     e.preventDefault();

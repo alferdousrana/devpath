@@ -1,0 +1,139 @@
+{
+ "py-word-frequency": {
+  "title": "শব্দ কতবার আছে",
+  "statement": "`word_freq(text: str) -> dict[str, int]` লেখো, যা গোনে প্রতিটি শব্দ কতবার আছে।\nছোট-বড় হাতের তফাত ধরা হবে না, শব্দ আলাদা হয় whitespace দিয়ে; শব্দের দুই মাথা থেকে `.,!?` চিহ্ন বাদ দাও।",
+  "expected": "ছোট হাতের শব্দ আর তার সংখ্যার dict ফেরত দেয়। খালি বা শুধু whitespace হলে `{}` ফেরত দেয়।",
+  "hints": [
+   "আগে একই রূপে আনো: `.lower()`, তারপর `.split()`।",
+   "`str.strip('.,!?')` দুই মাথা থেকে চিহ্ন বাদ দেয়।",
+   "গোনার কাজ করে `collections.Counter`; শেষে `dict` বানাও।"
+  ],
+  "explanation": "ছোট হাতের করা আর split করায় input এক রূপে আসে; generator দরকারের সময় চিহ্ন বাদ দেয়; `if w` শুধু চিহ্ন ছিল এমন টুকরো ফেলে দেয়। Counter O(n)।"
+ },
+ "py-flatten": {
+  "title": "Nested list সমান করা",
+  "statement": "`flatten(items)` লেখো। এটা এমন list নেয় যার ভেতরে যত গভীর ইচ্ছা list থাকতে পারে, আর list না এমন মানগুলো ক্রম ঠিক রেখে একটাই সমান list-এ ফেরত দেয়।",
+  "expected": "ক্রম ঠিক থাকে। ভেতরের খালি list থেকে কিছু যোগ হয় না।",
+  "hints": [
+   "Recursion এখানে সহজে বসে: একটা list সমান করা মানে তার প্রতিটি item সমান করে পরপর জোড়া।",
+   "`isinstance(x, list)` দিয়ে দেখো।",
+   "`yield from` দেওয়া generator মাঝখানের list বানানো এড়ায়।"
+  ],
+  "explanation": "`yield from` recursive generator-এর হাতে কাজ তুলে দেয়। প্রতিটি item একবারই দেখা হয়: সব মান মিলিয়ে O(n)। খুব গভীর হলে Python-এর recursion limit-এ আটকাতে পারে; নিজে stack রাখলে সেটা এড়ানো যায়।"
+ },
+ "py-retry-decorator": {
+  "title": "Retry decorator",
+  "statement": "`retry(times: int, exceptions=(Exception,))` নামে একটা decorator factory লেখো। Decorate করা function `exceptions`-এর কোনোটা raise করলে আবার call করবে, মোট সর্বোচ্চ `times` বার। সব চেষ্টা ব্যর্থ হলে শেষ exception আবার raise করবে। `functools.wraps` দিয়ে function-এর নাম ঠিক রাখো।",
+  "expected": "সফল হলে function-এর মান ফেরত দেয়। `exceptions`-এ নেই এমন exception retry ছাড়াই সঙ্গে সঙ্গে বের হয়ে আসে।",
+  "hints": [
+   "তিনটা স্তর লাগবে: `retry(...)` একটা decorator ফেরত দেয়, আর সেটা ফেরত দেয় একটা wrapper।",
+   "Loop `for attempt in range(times)`; সফল হলে `return`।",
+   "শেষ exception-টা রেখে দাও, loop-এর পরে `raise` করো।"
+  ],
+  "explanation": "Factory setting ধরে রাখে, decorator function ধরে রাখে, আর wrapper চেষ্টাগুলো চালায়। শুধু `exceptions` ধরায় KeyError-এর মতো নিজের ভুল retry-র আড়ালে লুকায় না। Production-এ চেষ্টাগুলোর মাঝে exponential backoff আর jitter সহ বিরতি দাও।",
+  "examples": [
+   {
+    "explain": "তৃতীয় চেষ্টায় সফল।"
+   }
+  ]
+ },
+ "py-chunked": {
+  "title": "Stream-কে batch-এ ভাগ করা",
+  "statement": "`chunked(iterable, size)` generator লেখো, যা একবারে সর্বোচ্চ `size`-টা item-এর list দেয়। যেকোনো iterable-এ চলতে হবে, একবারই পড়া যায় এমন generator-এও, আর সবকিছু memory-তে আনা যাবে না।",
+  "expected": "শেষ ভাগটা ছোট হতে পারে। `size` ধনাত্মক পূর্ণসংখ্যা হতে হবে, না হলে `ValueError` raise করো।",
+  "hints": [
+   "`iter()` ব্যবহার করো, যাতে loop-এ item টেনে নেওয়া যায়।",
+   "`itertools.islice(it, size)` সর্বোচ্চ `size`-টা item নেয়।",
+   "একটা ভাগ খালি এলে থামো।"
+  ],
+  "explanation": "একসঙ্গে একটাই ভাগ থাকে বলে memory O(size)-ই থাকে। লাখ লাখ row batch-এ ঢোকানোর পরিচিত কৌশল এটাই। (Python 3.12-এ আছে `itertools.batched`, যা tuple দেয়।)"
+ },
+ "algo-valid-brackets": {
+  "title": "Bracket মিলছে কি না",
+  "statement": "`is_balanced(s: str) -> bool` লেখো। প্রতিটি `(`, `[` আর `{` ঠিক ক্রমে তার জোড়ার bracket দিয়ে বন্ধ হলে True ফেরত দেয়। অন্য অক্ষর ধরা হবে না।",
+  "expected": "O(n)-এ চলে। খালি string balanced।",
+  "hints": [
+   "সবচেয়ে শেষে খোলা bracket আগে বন্ধ হতে হবে: এটাই stack।",
+   "খোলার bracket push করো; বন্ধের bracket এলে stack-এর মাথায় তার জোড়া থাকতে হবে।",
+   "শেষে stack খালি থাকতে হবে।"
+  ],
+  "explanation": "Stack ভেতরে-ভেতরে থাকা জিনিসের ক্রম ধরে রাখে: সময় O(n), সবচেয়ে খারাপ ক্ষেত্রে জায়গা O(n)। Parser আর expression হিসাব করার program-ও এই বুদ্ধিতে চলে।"
+ },
+ "algo-two-sum": {
+  "title": "Two sum",
+  "statement": "`two_sum(nums: list[int], target: int) -> tuple[int, int] | None` লেখো, যা এমন দুটো সংখ্যার index `(i, j)` ফেরত দেয় যাদের যোগফল `target`, আর `i < j`। এমন জোড়া না থাকলে `None`। একবার ঘুরেই সমাধান করো।",
+  "expected": "সময় O(n)। কয়েকটা জোড়া থাকলে বাম থেকে ডানে যেতে যেতে প্রথম যেটা পূর্ণ হয় সেটা ফেরত দাও।",
+  "hints": [
+   "প্রতিটি সংখ্যা x-এর জন্য জোড়া লাগবে `target - x`।",
+   "দেখা সংখ্যাগুলো dict-এ রাখো: মান → index।",
+   "x ঢোকানোর আগে জোড়া খোঁজো (তাহলে [3, 3]-এর মতো একই সংখ্যাও ঠিক চলে)।"
+  ],
+  "explanation": "O(n²) brute force-এর বদলে O(n) memory খরচ করে O(n) সময় পাওয়া। `is not None` খেয়াল করো: index 0 falsy, তাই `if i:` লিখলে bug হতো।"
+ },
+ "algo-binary-search": {
+  "title": "Binary search",
+  "statement": "`search(sorted_nums: list[int], target: int) -> int` লেখো, যা sorted list-এ `target`-এর index ফেরত দেয়, না থাকলে `-1`। `list.index` বা `bisect` ব্যবহার করা যাবে না।",
+  "expected": "O(log n)। খালি list আর এক item-এর list-এও চলে।",
+  "hints": [
+   "খোঁজার সীমা `lo` আর `hi`-তে রাখো।",
+   "মাঝের item-এর সঙ্গে তুলনা করে অর্ধেক বাদ দাও।",
+   "`lo <= hi` যতক্ষণ, loop চালাও; এক ঘরের ভুল থেকে সাবধান।"
+  ],
+  "explanation": "প্রতি পাকে সীমা অর্ধেক হয়, তাই সর্বোচ্চ প্রায় log₂(n) + 1 বার তুলনা। PostgreSQL-এর B-tree index disk page-এর উপর একই বুদ্ধি খাটায়।"
+ },
+ "be-paginate": {
+  "title": "List endpoint-এ pagination",
+  "statement": "একটা API-র জন্য `paginate(items: list, page: int, size: int) -> dict` লেখো, যা ফেরত দেয় `{\"data\": [...], \"page\": page, \"size\": size, \"total\": n, \"next\": next_page_or_None}`।\nInput যাচাই করো: `page` শুরু 1 থেকে; `size` হবে 1–100। ভুল মান হলে `ValueError` raise করো (তোমার view সেটাকে 400 বানাবে)।",
+  "expected": "শেষ পাতার পরের পাতা চাইলে খালি `data` list আর `next: None` ফেরত দেয়।",
+  "hints": [
+   "Offset = (page - 1) * size।",
+   "offset + size < total হলে পরের পাতা আছে।",
+   "কিছু হিসাব করার আগেই যাচাই করো।"
+  ],
+  "explanation": "`size`-এ সীমা দিলে `?size=1000000` থেকে server বাঁচে। আসল database-এ এটা হয় `LIMIT size OFFSET start`; খুব বড় table-এ cursor (keyset) pagination নাও।"
+ },
+ "be-rate-limiter": {
+  "title": "Fixed-window rate limiter",
+  "statement": "`allow(client_id, now) -> bool` সহ `RateLimiter(limit, window_seconds)` বানাও। প্রতিটি client এক নির্দিষ্ট window-তে সর্বোচ্চ `limit`-টা request করতে পারবে (window নম্বর = `now // window_seconds`)। `now` বাইরে থেকে দেওয়া হয়, যাতে অপেক্ষা না করেই class-টা test করা যায়।",
+  "expected": "একেক client-এর হিসাব আলাদা। নতুন window এলে গোনা আবার শূন্য থেকে। সীমা পেরোলে False ফেরত দাও (তোমার API 429 দেয়)।",
+  "hints": [
+   "প্রতি client-এর জন্য dict-এ `(window, count)` রাখো।",
+   "রাখা window এখনকারটা না হলে গোনা শূন্য করো।",
+   "`now` বাইরে থেকে দিলে সময়-নির্ভর code test-এ সবসময় একই ফল দেয়।"
+  ],
+  "explanation": "Fixed window সহজ, কিন্তু দুই window-র সীমানায় হঠাৎ বেশি request ঢুকতে পারে (সীমার 2× পর্যন্ত); sliding window বা token bucket সেটা মসৃণ করে। Production-এ গোনা থাকে Redis-এ (`INCR` + `EXPIRE`), যাতে সব app instance একই হিসাব দেখে। Cache backend সহ DRF throttling ঠিক এটাই করে।"
+ },
+ "be-parse-env": {
+  "title": "Environment থেকে type সহ setting",
+  "statement": "`load_settings(env: dict) -> dict` লেখো, যা string-এর একটা dict (`os.environ`-এর মতো) থেকে `DEBUG`, `PORT` আর `ALLOWED_HOSTS` পড়ে:\n- `DEBUG`: শুধু `1`, `true`, `yes` হলে True (ছোট-বড় হাত যা-ই হোক); default False।\n- `PORT`: int, default 8000; 1 থেকে 65535-এর পূর্ণসংখ্যা না হলে `ValueError`।\n- `ALLOWED_HOSTS`: comma দিয়ে আলাদা, চারপাশের whitespace বাদ, খালি অংশ বাদ; default `[]`।\n- `SECRET_KEY`: বাধ্যতামূলক; না থাকলে `KeyError`।",
+  "expected": "'False' string-কে কখনো truthy ধরা যাবে না। বাধ্যতামূলক মান না থাকলে শুরুতেই থেমে যাও।",
+  "hints": [
+   "ছোট একটা `parse_bool` helper লেখো।",
+   "ভুল input-এ `int()` নিজেই ValueError দেয়; তারপর সীমা দেখো।",
+   "`env['SECRET_KEY']` লেখো (`.get` না), যাতে key না থাকলে error হয়।"
+  ],
+  "explanation": "সরাসরি `os.environ` না পড়ে `env` parameter হিসেবে নেওয়ায় function-টা pure আর সহজে test করা যায়। pydantic-settings আর django-environ-এর মতো library type annotation দিয়ে এটাই করে।"
+ },
+ "sql-top-customers": {
+  "title": "আয়ের হিসাবে সেরা customer",
+  "statement": "Table: `customers(id, email)` আর `orders(id, customer_id, total numeric, status text, created_at timestamptz)`।\n2024 সালের **paid** order থেকে সবচেয়ে বেশি আয় এনেছে এমন 3 জন customer দেখাও, `email, orders, revenue` হিসেবে, বেশি আয় আগে।",
+  "expected": "Cancelled order ধরা হবে না। 2024-এ paid order নেই এমন customer আসবে না। আয় সমান হলে যেকোনো ক্রম চলবে।",
+  "hints": [
+   "orders-কে customers-এর সঙ্গে JOIN করো।",
+   "Status আর তারিখের শর্ত WHERE-এ দাও। শেষটা বাদ রেখে সীমা লেখো: `>= '2024-01-01' AND < '2025-01-01'`।",
+   "Customer ধরে GROUP BY, count আর sum দিয়ে aggregate, তারপর ORDER BY revenue DESC LIMIT 3।"
+  ],
+  "explanation": "এখানে INNER JOIN-ই ঠিক, কারণ paid order নেই এমন customer বাদ যাওয়ার কথা। শেষ তারিখ বাদ রেখে সীমা দিলে index কাজে লাগে, আর 31 ডিসেম্বর 23:59:59.5-এর order-ও বাদ পড়ে না। শুধু email না ধরে `c.id` ধরে group করলে আলাদা customer আলাদাই থাকে। Data বাড়লে `orders (status, created_at)` বা `(customer_id)`-এর index কাজে দেয়।"
+ },
+ "sql-no-orders": {
+  "title": "যে customer কখনো order করেনি",
+  "statement": "একই table দিয়ে, যেসব customer **কখনো** order করেনি তাদের email বর্ণানুক্রমে দেখাও।",
+  "expected": "যেকোনো order থাকলেই (status যা-ই হোক) customer বাদ।",
+  "hints": [
+   "যেসব row-র মিল নেই সেগুলো চাই: anti-join।",
+   "উপায় ১: `LEFT JOIN orders`, তারপর `WHERE o.id IS NULL`।",
+   "উপায় ২: `WHERE NOT EXISTS (SELECT 1 FROM orders ...)`।"
+  ],
+  "explanation": "`NOT EXISTS` উদ্দেশ্যটা সোজাসুজি বলে, আর planner একে anti-join হিসেবে চালায়। `NOT IN (SELECT customer_id FROM orders)` এড়িয়ে চলো: একটা customer_id-ও NULL হলে `NOT IN` কোনো row-ই দেয় না।"
+ }
+}

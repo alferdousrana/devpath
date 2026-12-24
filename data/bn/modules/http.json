@@ -1,0 +1,279 @@
+{
+ "tagline": "প্রতিটি API call, page load আর webhook যে protocol-এ চলে।",
+ "overview": "তোমার বানানো প্রতিটি endpoint HTTP-তে কথা বলে, আর production-এ HTTPS-এ। Protocol-টা বুঝলে debugging অনেক দ্রুত হয়: \"API কাজ করছে না\" ধরনের বেশিরভাগ সমস্যা আসলে একটা header, একটা status code, cookie-র একটা attribute, একটা certificate বা proxy-র একটা setting।",
+ "objectives": [
+  "কাঁচা HTTP request আর response পড়া ও লেখা।",
+  "Status code, cookie আর session ঠিকভাবে ব্যবহার করা।",
+  "TLS কীভাবে HTTPS নিরাপদ করে আর certificate কীভাবে যাচাই হয় তা বোঝানো।",
+  "HTTP/1.1, HTTP/2 আর HTTP/3 তুলনা করা।"
+ ],
+ "concepts": [
+  [
+   null,
+   "HTTP-র মূল আদান-প্রদান।"
+  ],
+  [
+   null,
+   "Message-এর সঙ্গে থাকা metadata।"
+  ],
+  [
+   null,
+   "Client-এ রাখা মান, যা নিজে নিজে ফেরত যায়।"
+  ],
+  [
+   null,
+   "HTTPS-এর নিচের security স্তর।"
+  ],
+  [
+   null,
+   "HTTP/3-এর UDP-ভিত্তিক transport।"
+  ]
+ ],
+ "notes": [
+  "`curl -v` আর browser-এর Network tab দিয়ে debug করো।",
+  "Status code তোমার API-র চুক্তির অংশ।",
+  "সব জায়গায় HTTPS, certificate নবায়ন হবে নিজে নিজে।"
+ ],
+ "checkpoints": {
+  "explain": [
+   "HTTP message-এর অংশগুলো",
+   "Session বনাম token",
+   "মোটা দাগে TLS handshake"
+  ],
+  "use": [
+   "Header আর JSON সহ curl",
+   "নিরাপদ cookie attribute",
+   "openssl দিয়ে certificate দেখা"
+  ],
+  "debug": [
+   "415, 401 বনাম 403, redirect loop",
+   "Cookie পাঠানো হচ্ছে না",
+   "Proxy-র পেছনে HTTPS/HTTP মিশে যাওয়া"
+  ],
+  "build": [
+   "কাঁচা request দেখার জন্য Python-এর http.server দিয়ে ছোট একটা HTTP server"
+  ]
+ },
+ "tasks": [
+  {
+   "title": "কাঁচা HTTP",
+   "goal": "Library ছাড়া HTTP দেখো।",
+   "steps": [
+    "`python -m http.server 8000` চালাও আর `curl -v` দিয়ে request পাঠাও।",
+    "`nc` (netcat) দিয়ে Host header সহ হাতে লেখা `GET / HTTP/1.1` request পাঠাও।",
+    "curl আর তোমার browser যে header পাঠায় তা মিলিয়ে দেখো (DevTools → Network)।"
+   ]
+  },
+  {
+   "title": "Cookie lab",
+   "goal": "Session cookie কীভাবে কাজ করে নিজে দেখো।",
+   "steps": [
+    "নিজের computer-এ চলা Django admin-এ login করো।",
+    "DevTools-এ sessionid cookie-র attribute-গুলো দেখো।",
+    "Database থেকে session-এর row মুছে reload দাও: তুমি logout হয়ে গেছো।"
+   ]
+  }
+ ],
+ "lessons": {
+  "http-request-response": {
+   "title": "Client/server, request, response, header আর body",
+   "summary": "HTTP message কী দিয়ে গড়া, আর client ও server কীভাবে তা আদান-প্রদান করে।",
+   "simple": "HTTP হলো web-এর request–response protocol। **Client** (browser, mobile app, `curl`, অন্য service) **request** পাঠায়; **server** **response** দেয়। দুটোই লেখা দিয়ে গড়া message: একটা শুরুর লাইন, কিছু **header**, আর চাইলে একটা **body**।",
+   "technical": "Request-এ থাকে:\n- **Request line**: method, path, version, যেমন `GET /api/orders?page=2 HTTP/1.1`\n- **Header**: `Host: api.example.com` (1.1-এ বাধ্যতামূলক), `Accept: application/json`, `Content-Type`, `Authorization`, `User-Agent`, `Cookie`।\n- **Body** (POST/PUT/PATCH-এ): যেমন JSON, সঙ্গে `Content-Type: application/json` আর `Content-Length`।\n\nResponse-এ থাকে:\n- **Status line**: `HTTP/1.1 200 OK`\n- **Header**: `Content-Type`, `Content-Length`, `Cache-Control`, `Set-Cookie`, `Location`, আর `Access-Control-Allow-Origin`-এর মতো CORS header।\n- **Body**: resource-এর representation।\n\nHTTP নিজে **stateless**: প্রতিটি request একা একা দাঁড়ায়। State (login, cart) যোগ করা হয় cookie বা token দিয়ে।\n\nMethod: GET (পড়া), POST (বানানো/কাজ করানো), PUT (বদলে দেওয়া), PATCH (আংশিক পরিবর্তন), DELETE, HEAD (শুধু header), OPTIONS (কী কী চলে; CORS preflight এটা ব্যবহার করে)।\n\n`curl -v` পুরো আদান-প্রদান দেখায়। HTTP debug করার জন্য তোমার হাতের সেরা tool এটাই।",
+   "analogy": "HTTP request হলো একটা চিঠি: খামের উপর ঠিকানা আর পাঠানোর উপায় (request line), stamp আর টুকরো কথা হলো header, ভেতরের চিঠি হলো body। উত্তর আসে সামনে একটা status-এর সিল নিয়ে।",
+   "example": {
+    "explain": "`>` দিয়ে শুরু লাইনগুলো পাঠানো হয়েছে; `<` দিয়ে শুরুগুলো এসেছে। Method, path, header, body, status আর নতুন resource-এর Location সবই দেখা যাচ্ছে।"
+   },
+   "terms": [
+    [
+     null,
+     "Method, লক্ষ্য, version।"
+    ],
+    [
+     null,
+     "Message-এর সঙ্গে থাকা key–value metadata।"
+    ],
+    [
+     null,
+     "Message-এর আসল মাল।"
+    ],
+    [
+     null,
+     "Body কোন ধরনের তা বলে।"
+    ],
+    [
+     null,
+     "প্রতিটি request আগেরগুলো থেকে স্বাধীন।"
+    ]
+   ],
+   "remember": [
+    "Request = line + header + body; response = status + header + body।",
+    "Content-Type বলে দেয় body কীভাবে পড়তে হবে।",
+    "`curl -v` সবকিছু দেখায়।"
+   ],
+   "mistakes": [
+    "`Content-Type: application/json` ছাড়া JSON পাঠানো।",
+    "Query string-এ গোপন তথ্য দেওয়া (সব জায়গায় log হয়)।",
+    "HTTP আগের request মনে রাখে ভাবা।"
+   ],
+   "interview": [
+    "HTTP request-এর অংশগুলো একে একে বলো।",
+    "HTTP-কে stateless বলা হয় কেন?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: curl দিয়ে JSON POST পাঠিয়ে response header পড়া?",
+    "Debug করতে পারবে: 415 Unsupported Media Type response।"
+   ]
+  },
+  "http-status-cookies": {
+   "title": "Status code, cookie আর session",
+   "summary": "Status code-এর শ্রেণি, cookie কীভাবে কাজ করে, আর session কীভাবে HTTP-তে state যোগ করে।",
+   "simple": "**Status code** তিন অঙ্কে ফলাফলের সারাংশ বলে। **Cookie** হলো ছোট মান, যা server browser-কে রাখতে আর ফেরত পাঠাতে বলে। **Session** একটা ID-ওয়ালা cookie দিয়ে এক request থেকে আরেক request-এ user-কে মনে রাখে।",
+   "technical": "Status-এর শ্রেণি: **1xx** তথ্য, **2xx** সফল (200, 201, 204), **3xx** অন্য জায়গায় পাঠানো (301 স্থায়ী, 302/307 সাময়িক, 304 Not Modified caching-এর জন্য), **4xx** client-এর ভুল (400, 401, 403, 404, 405, 409, 429), **5xx** server-এর ভুল (500, 502, 503, 504)।\n\n**Cookie**: server পাঠায় `Set-Cookie: sessionid=abc123; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=1209600`। Browser সেটা রেখে দেয় আর মিলে যাওয়া request-এ পাঠায় `Cookie: sessionid=abc123`।\n- `HttpOnly`: JavaScript পড়তে পারে না (XSS দিয়ে token চুরি কমায়)।\n- `Secure`: শুধু HTTPS-এ পাঠানো হয়।\n- `SameSite=Lax/Strict/None`: অন্য site থেকে আসা request-এ যাবে কি না ঠিক করে; CSRF-এর বিরুদ্ধে প্রধান সুরক্ষা।\n- `Domain`, `Path`, `Expires/Max-Age` ঠিক করে কোথায় আর কতদিন চলবে।\n\n**Session**: login-এর পরে server একটা session record বানায় (DB/Redis-এ) আর cookie-তে শুধু একটা random ID পাঠায়। প্রতিটি request-এ ID দিয়ে খুঁজে user বের করে। Logout করলে record মুছে যায়, মানে সঙ্গে সঙ্গে বাতিল। JWT উল্টো: তথ্য নিজেই বহন করে, আর মেয়াদ শেষের আগে বাতিল করা কঠিন।\n\nBrowser নিজে থেকেই cookie পাঠায় বলে cookie-ভিত্তিক auth-এ data বদলায় এমন request-এ **CSRF সুরক্ষা** (token + SameSite) লাগে।",
+   "analogy": "Session cookie হলো coat জমা রাখার token। Token-টার নিজের দাম নেই; coat (session data) রাখে cloakroom (server), আর নম্বর মিলিয়ে দেয়। Token হারালে বা cloakroom coat ফেলে দিলে তুমি logout।",
+   "example": {
+    "explain": "Login session cookie বসিয়ে অন্য পাতায় পাঠায়। Browser পরের request-এ নিজেই cookie-টা জুড়ে দেয়, আর তাতেই server বোঝে এটা Ana।"
+   },
+   "terms": [
+    [
+     null,
+     "যে response client-কে Location-এ যেতে বলে।"
+    ],
+    [
+     null,
+     "যে response header browser-কে cookie রাখতে বলে।"
+    ],
+    [
+     null,
+     "Cookie-র security attribute।"
+    ],
+    [
+     null,
+     "Cookie-র ID দিয়ে চেনা, server-এ রাখা state।"
+    ],
+    [
+     null,
+     "নিজে থেকে পাঠানো cookie-র সুযোগ নেওয়া আক্রমণ।"
+    ]
+   ],
+   "remember": [
+    "Session = cookie-তে random ID + server-এ data।",
+    "Auth cookie-তে: HttpOnly, Secure, SameSite।",
+    "Cookie নিজে নিজে যায় → CSRF থেকে রক্ষা করো।"
+   ],
+   "mistakes": [
+    "User-এর data (যেমন role) সাধারণ cookie-তে রাখা, যা client বদলাতে পারে।",
+    "HTTPS site-এ Secure ছাড়া auth cookie।",
+    "Error হলেও 200 দেওয়া।"
+   ],
+   "interview": [
+    "Session দিয়ে login কীভাবে কাজ করে?",
+    "HttpOnly আর SameSite কী থেকে রক্ষা করে?"
+   ],
+   "practice": [
+    "বোঝাতে পারবে: web app-এর জন্য session cookie বনাম JWT?",
+    "Debug করতে পারবে: প্রতিটি request-এ user logout হয়ে যাচ্ছে (cookie domain / HTTP-তে Secure)।"
+   ]
+  },
+  "http-https-tls": {
+   "title": "HTTPS, TLS-এর মূল কথা আর certificate",
+   "summary": "HTTPS কীভাবে আদান-প্রদান গোপন রাখে আর server-এর পরিচয় প্রমাণ করে।",
+   "simple": "**HTTPS** হলো **TLS** connection-এর ভেতর দিয়ে পাঠানো HTTP। TLS আদান-প্রদান **encrypt** করে (আড়ি পাতা যায় না), **integrity** রক্ষা করে (মাঝপথে বদলানো যায় না), আর certificate দিয়ে server-কে **authenticate** করে (তুমি আসল site-এর সঙ্গেই কথা বলছো)।",
+   "technical": "সহজ করে TLS 1.3 handshake:\n1. Client পাঠায় **ClientHello**: কোন version/cipher চলে আর একটা key share; SNI বলে hostname কী।\n2. Server পাঠায় তার key share আর **certificate**, সঙ্গে একটা signature যা প্রমাণ করে private key তার কাছেই আছে।\n3. দুজনেই একই **symmetric session key** বের করে (ephemeral Diffie–Hellman দিয়ে)। পরিচয় প্রমাণ আর key ঠিক করতে লাগে asymmetric crypto; data encrypt করে দ্রুত symmetric crypto (AES-GCM, ChaCha20)।\n\n**Certificate** (X.509) একটা domain-এর নামকে একটা public key-র সঙ্গে বাঁধে, আর তাতে sign করে একটা **Certificate Authority (CA)**। Browser পুরো chain যাচাই করে: site-এর cert → intermediate → OS/browser-এ রাখা বিশ্বস্ত root, আর দেখে hostname মেলে কি না ও মেয়াদ আছে কি না।\n\nবাস্তবে যা লাগে:\n- **Let's Encrypt** বিনামূল্যে ৯০ দিনের certificate দেয়; নবায়ন নিজে নিজে হওয়ার ব্যবস্থা করো (certbot, Caddy, বা তোমার load balancer/CDN)।\n- TLS প্রায়ই reverse proxy-তে (nginx, load balancer) **শেষ হয় (terminate)**; তার পেছনে private network-এ সাধারণ HTTP চলতে পারে। তখন আসল request HTTPS ছিল কি না জানতে Django-র `SECURE_PROXY_SSL_HEADER` লাগে।\n- HTTP → HTTPS redirect করো আর **HSTS** (`Strict-Transport-Security`) পাঠাও, যাতে পরেরবার browser সাধারণ HTTP-তে যেতেই রাজি না হয়।\n\nHTTPS path, header আর body লুকায়, কিন্তু IP address লুকায় না, আর (সাধারণত) SNI/DNS দিয়ে hostname-ও জানা যায়।",
+   "analogy": "Certificate হলো passport: বিশ্বস্ত সরকার (CA) দেয়, আর একটা নামকে (domain) একটা মুখের (public key) সঙ্গে মেলায়। এরপর TLS হলো এমন গোপন ভাষায় কথা বলা যা শুধু তুমি আর যাচাই হওয়া passport-ধারী জানো।",
+   "example": {
+    "explain": "Certificate কাকে দেওয়া, কোন CA sign করেছে, আর মেয়াদ কবে শেষ, সবই দেখা যায়। Browser certificate error দেখালে প্রথমে এগুলোই দেখবে।"
+   },
+   "terms": [
+    [
+     null,
+     "যে protocol encryption, integrity আর authentication দেয়।"
+    ],
+    [
+     null,
+     "Domain আর public key-র sign করা বন্ধন।"
+    ],
+    [
+     null,
+     "যে বিশ্বস্ত প্রতিষ্ঠান certificate দেয়।"
+    ],
+    [
+     null,
+     "সামনে পাঠানোর আগে proxy-তেই decrypt করা।"
+    ],
+    [
+     null,
+     "যে header পরের বার থেকে HTTPS বাধ্যতামূলক করে।"
+    ]
+   ],
+   "remember": [
+    "TLS = encryption + integrity + server-এর পরিচয় যাচাই।",
+    "Handshake-এ asymmetric key, data-তে symmetric key।",
+    "Certificate নবায়ন নিজে নিজে হওয়ার ব্যবস্থা রাখো।"
+   ],
+   "mistakes": [
+    "Certificate-এর মেয়াদ শেষ হতে দেওয়া (site বন্ধ)।",
+    "Production code-এ certificate যাচাই বন্ধ করা (`verify=False`)।",
+    "Mixed content: HTTPS page-এ HTTP script আনা।"
+   ],
+   "interview": [
+    "Certificate কী প্রমাণ করে, আর তার দায়িত্ব কে নেয়?",
+    "TLS কেন asymmetric আর symmetric দুটোই ব্যবহার করে?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: openssl দিয়ে একটা site-এর certificate chain আর মেয়াদ দেখা?",
+    "Debug করতে পারবে: HTTPS load balancer-এর পেছনে Django http:// URL বানাচ্ছে।"
+   ]
+  },
+  "http-versions": {
+   "title": "HTTP/1.1, HTTP/2 আর HTTP/3",
+   "summary": "Connection, multiplexing আর transport-এ HTTP-র version-গুলোর পার্থক্য।",
+   "simple": "HTTP-র অর্থ (method, header, status code) সব version-এ একই। বদলায় message কীভাবে যায়: **HTTP/1.1** হলো TCP-র উপর লেখা, **HTTP/2** binary আর TCP-র উপর multiplexed, **HTTP/3** চলে UDP-র উপর **QUIC**-এ।",
+   "technical": "**HTTP/1.1** (1997): connection খোলা রাখে (keep-alive), কিন্তু এক connection-এ একবারে একটাই request; একটা ধীর response তার পেছনেরগুলো আটকে দেয় (HTTP স্তরের **head-of-line blocking**)। সামাল দিতে browser প্রতি host-এ প্রায় ৬টা connection খোলে। Header বারবার একই লেখা হিসেবে যায়।\n\n**HTTP/2** (2015): binary framing, একটাই TCP connection-এ অনেক stream একসঙ্গে (**multiplexing**), header ছোট করতে **HPACK**, কোন stream আগে তা ঠিক করা। বাস্তবে প্রায় সবসময় TLS-এর উপর চলে। HTTP স্তরের head-of-line blocking থাকে না। কিন্তু একটা TCP packet হারালেও **সব** stream থেমে যায়, কারণ TCP byte ঠিক ক্রম ধরেই পৌঁছায়।\n\n**HTTP/3** (2022): **QUIC**-এর উপর HTTP। QUIC হলো **UDP**-র উপর transport, যার ভেতরেই TLS 1.3 আছে। Transport স্তরেই stream-গুলো আলাদা, তাই হারানো packet শুধু নিজের stream-কে থামায়। Connection দ্রুত হয় (কম round trip, 0-RTT), আর **connection migration** আছে (IP/port-এর বদলে connection ID থাকায় Wi-Fi থেকে mobile data-য় গেলেও চলে)।\n\nBackend engineer-এর জন্য: তোমার Django app সাধারণত reverse proxy/CDN-এর সঙ্গে HTTP/1.1-এ কথা বলে, আর সেটা client-এর সঙ্গে HTTP/2 বা HTTP/3-এ। gRPC দাঁড়িয়ে আছে HTTP/2-এর উপর।",
+   "analogy": "HTTP/1.1 হলো এক lane-এর রাস্তা: একটা ধীর truck সবাইকে আটকায়। HTTP/2 হলো একই রাস্তায় আঁকা অনেক lane, কিন্তু একটা গর্ত (হারানো packet) পুরো রাস্তাই বন্ধ করে। HTTP/3-এ প্রতিটি lane-এর নিজের আলাদা রাস্তা।",
+   "example": {
+    "explain": "একই resource, একই অর্থ, কিন্তু পাঠানোর protocol আলাদা, যা server-এর সঙ্গে ঠিক হয় (TLS ALPN দিয়ে, আর HTTP/3-এর জন্য Alt-Svc)।"
+   },
+   "terms": [
+    [
+     null,
+     "সামনেরটা দেরি করলে পেছনের সবগুলো আটকে যাওয়া।"
+    ],
+    [
+     null,
+     "এক connection-এ অনেক stream মিশিয়ে পাঠানো।"
+    ],
+    [
+     null,
+     "HTTP/2 আর HTTP/3-এ header ছোট করার পদ্ধতি।"
+    ],
+    [
+     null,
+     "UDP-ভিত্তিক transport, ভেতরে TLS আর আলাদা আলাদা stream।"
+    ],
+    [
+     null,
+     "TLS-এর যে অংশ HTTP version ঠিক করে।"
+    ]
+   ],
+   "remember": [
+    "অর্থ একই; transport আলাদা।",
+    "HTTP/2 একটাই TCP connection-এ multiplex করে।",
+    "HTTP/3 = UDP-র উপর QUIC; TCP স্তরের head-of-line blocking দূর করে।"
+   ],
+   "mistakes": [
+    "HTTP/2 এলে REST design বদলাতে হয় ভাবা।",
+    "HTTP/3 মানে 'অনির্ভরযোগ্য UDP' ভাবা। নির্ভরযোগ্যতা QUIC নিজেই যোগ করে।",
+    "HTTP/1.1 যুগের domain sharding আর sprite-এর কৌশল ধরে রাখা।"
+   ],
+   "interview": [
+    "HTTP/2 multiplexing কোন সমস্যা মেটায়, আর কোনটা থেকে যায়?",
+    "HTTP/3 কেন UDP ব্যবহার করে?"
+   ],
+   "practice": [
+    "বোঝাতে পারবে: HTTP স্তর বনাম TCP স্তরের head-of-line blocking?",
+    "ব্যবহার করতে পারবে: curl দিয়ে দেখা একটা site কোন HTTP version ব্যবহার করছে।"
+   ]
+  }
+ }
+}

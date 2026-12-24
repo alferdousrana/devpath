@@ -1,0 +1,86 @@
+{
+ "linux-q01": {
+  "question": "কোন কথাটা ঠিক?",
+  "explanation": "Kernel hardware আর process সামলায়; distribution তার সঙ্গে tool আর package manager জুড়ে দেয়।",
+  "options": [
+   "Linux হলো kernel; Ubuntu তার উপর বানানো একটা distribution",
+   "Terminal আর kernel একই জিনিস",
+   "Ubuntu একটা Linux kernel",
+   "bash একটা Linux distribution"
+  ]
+ },
+ "linux-q02": {
+  "question": "`python3` লিখলে shell program-টা কীভাবে খুঁজে পায়?",
+  "explanation": "Shell `PATH` বাম থেকে ডানে ধরে এগোয় আর প্রথম যেটা মেলে সেটাই চালায়। কোনটা পেল তা দেখায় `which python3`।",
+  "options": [
+   "পুরো disk খোঁজে",
+   "Kernel-কে জিজ্ঞেস করে",
+   "`PATH`-এ লেখা directory-গুলোতে পরপর খোঁজে",
+   "শুধু বর্তমান directory-তে দেখে"
+  ]
+ },
+ "linux-q03": {
+  "question": "কোন command `a.txt`-এর নাম বদলে `b.txt` করে?",
+  "explanation": "একই directory-র মধ্যে সরানো মানেই নাম বদলানো। `cp` দিলে আগেরটাও থেকে যেত।"
+ },
+ "linux-q04": {
+  "question": "তুমি আছো `/home/alice/projects/api`-তে। `cd ../../docs` দিলে কোথায় যাবে?",
+  "explanation": "প্রতিটি `..` এক স্তর উপরে নেয়: api → projects → alice, তারপর docs-এর ভেতরে।"
+ },
+ "linux-q05": {
+  "question": "কোন command একটা log file-এ নতুন লাইন আসার সঙ্গে সঙ্গে দেখাতে থাকে?",
+  "explanation": "`tail -f` file খোলা রাখে আর যোগ হওয়া লাইন দেখাতে থাকে।"
+ },
+ "linux-q06": {
+  "question": "`src`-এর নিচে `TODO` শব্দ আছে এমন সব `.py` file লাইন নম্বর সহ চাই। সবচেয়ে ভালো কোনটা?",
+  "explanation": "grep ভেতরের লেখা খোঁজে; `-r` ভেতরে ভেতরে যায়, `-n` লাইন নম্বর দেয়, `--include` file-এর নাম ছাঁকে। `find -name` মেলায় file-এর নাম, ভেতরের লেখা না।"
+ },
+ "linux-q07": {
+  "question": "`chmod 640 secrets.env` কাকে কী অনুমতি দেয়?",
+  "explanation": "6 = 4+2 = rw, 4 = r, 0 = কিছুই না।",
+  "options": [
+   "Owner rwx, group r, others r",
+   "সবাই শুধু পড়তে পারে",
+   "Owner r, group rw, others কিছুই না",
+   "Owner rw, group r, others কিছুই না"
+  ]
+ },
+ "linux-q08": {
+  "question": "পুরো path দিলে একজন user `cat /data/report.txt` করতে পারে, কিন্তু `ls /data` দিলে Permission denied। `/data`-এর কোন permission থাকলে এমন হয়?",
+  "explanation": "Directory-তে `x` থাকলে নাম ধরে ভেতরের জিনিসে যাওয়া যায়; `r` থাকলে তালিকা দেখা যায়। শুধু `x` থাকলে জানা file খোলা যায়, কিন্তু directory-র তালিকা দেখা যায় না।"
+ },
+ "linux-q09": {
+  "question": "একটা worker process Ctrl+C মানছে না। কোন ক্রমে চেষ্টা করা উচিত?",
+  "explanation": "SIGTERM পেলে program গুছিয়ে নিতে পারে (data লেখা, connection বন্ধ)। SIGKILL ধরা যায় না, গোছানোর সুযোগও থাকে না।",
+  "options": [
+   "সঙ্গে সঙ্গে `kill -9`",
+   "`kill PID` (SIGTERM), তাতেও না থামলে তবেই `kill -9 PID`",
+   "Machine reboot করা",
+   "Program-এর file `rm` করা"
+  ]
+ },
+ "linux-q10": {
+  "question": "কোন command `./build.sh`-এর সাধারণ output আর error দুটোই `build.log`-এ লেখে?",
+  "explanation": "Redirection বাম থেকে ডানে খাটে: আগে stdout file-এ যায়, তারপর stderr-কে stdout এখন যেখানে যাচ্ছে সেখানে পাঠানো হয়। উল্টো ক্রমে দিলে stderr terminal-এ চলে যায়।"
+ },
+ "linux-q11": {
+  "question": "তুমি `API_KEY=abc` দিলে (export ছাড়া), তারপর `python app.py`, যা `os.environ['API_KEY']` পড়ে। কী হবে?",
+  "explanation": "Export না করা shell variable child process পায় না। `export API_KEY=abc` বা `API_KEY=abc python app.py` দাও।",
+  "options": [
+   "Shell নিজে থেকেই সব variable export করে",
+   "KeyError: variable-টা child process-এ export হয়নি",
+   "Python ~/.bashrc পড়ে সেটা খুঁজে পায়",
+   "abc দেখায়"
+  ]
+ },
+ "linux-q12": {
+  "question": "`|` operator কী করে?",
+  "explanation": "Pipe stdout → stdin জোড়ে। 'ব্যর্থ হলে চালাও' হলো `||`।",
+  "options": [
+   "বামেরটা ব্যর্থ হলে তবেই ডানেরটা চালায়",
+   "দুটো command পাশাপাশি চালায়, কোনো সংযোগ ছাড়া",
+   "Output file-এ লেখে",
+   "বাম command-এর stdout ডান command-এর stdin-এ পাঠায়"
+  ]
+ }
+}

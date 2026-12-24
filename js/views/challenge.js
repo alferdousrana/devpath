@@ -2,6 +2,7 @@ import C from "../content.js";
 import * as db from "../db.js";
 import { run } from "../coding/runner.js";
 import { esc, md, inline, codeBlock, diffChip, empty, toast, confirmBox } from "../components/ui.js";
+import { tr } from "../i18n.js";
 import * as bm from "../bookmarks.js";
 
 export default function challenge({ el, params }) {
@@ -15,10 +16,10 @@ export default function challenge({ el, params }) {
   <div class="crumbs"><a href="#/coding">Coding Lab</a><span>/</span><span>${esc(c.category)}</span></div>
   <div class="page-head"><div><h1>${esc(c.title)}</h1><div class="row">${diffChip(c.difficulty)}${rec.status === "solved" ? `<span class="chip ok">Solved</span>` : ""}</div></div>${bm.button("coding", c.id, "Bookmark")}</div>
   <div class="grid g2">
-    <section class="card"><h2>Problem</h2>${md(c.statement)}
-      <h3>Examples</h3>${c.examples.map((x) => `<div class="hint"><div class="sub">Input</div><code>${esc(x.input)}</code><div class="sub" style="margin-top:.4rem">Output</div><code>${esc(x.output)}</code>${x.explain ? `<p class="sub" style="margin:.4rem 0 0">${inline(x.explain)}</p>` : ""}</div>`).join("")}
-      <h3>Expected behavior</h3>${md(c.expected)}
-      <h3>Test cases</h3><div class="table-wrap"><table><thead><tr><th>Input</th><th>Expected</th></tr></thead><tbody>${c.tests.map((t) => `<tr><td><code>${esc(t.input)}</code></td><td><code>${esc(t.expected)}</code></td></tr>`).join("")}</tbody></table></div>
+    <section class="card"><h2>${tr("Problem")}</h2>${md(c.statement)}
+      <h3>${tr("Examples")}</h3>${c.examples.map((x) => `<div class="hint"><div class="sub">Input</div><code>${esc(x.input)}</code><div class="sub" style="margin-top:.4rem">Output</div><code>${esc(x.output)}</code>${x.explain ? `<p class="sub" style="margin:.4rem 0 0">${inline(x.explain)}</p>` : ""}</div>`).join("")}
+      <h3>${tr("Expected behavior")}</h3>${md(c.expected)}
+      <h3>${tr("Test cases")}</h3><div class="table-wrap"><table><thead><tr><th>Input</th><th>Expected</th></tr></thead><tbody>${c.tests.map((t) => `<tr><td><code>${esc(t.input)}</code></td><td><code>${esc(t.expected)}</code></td></tr>`).join("")}</tbody></table></div>
     </section>
     <section class="stack">
       <div class="card">
@@ -28,9 +29,9 @@ export default function challenge({ el, params }) {
           <div class="row"><button class="btn-ghost sm" id="reset" type="button">Reset to starter</button><button class="btn-ghost sm" id="runBtn" type="button">Run tests</button></div></div>
         <div id="runOut" class="runner-box" style="margin-top:.8rem" hidden></div>
       </div>
-      <div class="card"><h3>Hints</h3><div id="hints"></div><button class="btn-ghost sm" id="hintBtn" type="button">Show a hint</button></div>
-      <div class="card"><h3>Self-check</h3><p class="sub">Walk through every test case by hand (or run it locally). Mark solved only when all of them pass, including the edge cases.</p>
-        <div class="row"><button class="btn ${rec.status === "solved" ? "pass" : ""}" id="solved" type="button">${rec.status === "solved" ? "Solved" : "Mark as solved"}</button><button class="btn-ghost" id="showSol" type="button">Show solution</button></div>
+      <div class="card"><h3>${tr("Hints")}</h3><div id="hints"></div><button class="btn-ghost sm" id="hintBtn" type="button">${tr("Show a hint")}</button></div>
+      <div class="card"><h3>${tr("Self-check")}</h3><p class="sub">${tr("Walk through every test case by hand (or run it locally). Mark solved only when all of them pass, including the edge cases.")}</p>
+        <div class="row"><button class="btn ${rec.status === "solved" ? "pass" : ""}" id="solved" type="button">${rec.status === "solved" ? "Solved" : tr("Mark as solved")}</button><button class="btn-ghost" id="showSol" type="button">${tr("Show solution")}</button></div>
         <div id="sol" hidden style="margin-top:1rem">${codeBlock(c.solution.code, c.solution.lang)}${md(c.explanation)}</div></div>
     </section>
   </div>`;
@@ -62,14 +63,14 @@ export default function challenge({ el, params }) {
   const paintHints = () => {
     hints.innerHTML = c.hints.slice(0, hintsShown).map((h, i) => `<div class="hint"><strong>Hint ${i + 1}.</strong> ${inline(h)}</div>`).join("");
     hb.hidden = hintsShown >= c.hints.length;
-    hb.textContent = hintsShown ? "Show next hint" : "Show a hint";
+    hb.textContent = hintsShown ? tr("Show next hint") : tr("Show a hint");
   };
   hb.addEventListener("click", async () => { hintsShown++; paintHints(); const cur = db.get("coding", c.id) || {}; await db.put("coding", c.id, { ...cur, hintsShown, status: cur.status || "attempted" }); });
   paintHints();
   el.querySelector("#showSol").addEventListener("click", async (e) => {
     const sol = el.querySelector("#sol");
     if (sol.hidden && !(db.get("coding", c.id)?.status === "solved") && !(await confirmBox("Show the solution?", "Try at least one more hint first. Reading a solution is useful, but it isn't the same as solving it.", "Show solution"))) return;
-    sol.hidden = !sol.hidden; e.target.textContent = sol.hidden ? "Show solution" : "Hide solution";
+    sol.hidden = !sol.hidden; e.target.textContent = sol.hidden ? tr("Show solution") : tr("Hide solution");
   });
   el.querySelector("#solved").addEventListener("click", async (e) => {
     const cur = db.get("coding", c.id) || {};

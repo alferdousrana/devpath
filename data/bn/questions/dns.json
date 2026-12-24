@@ -1,0 +1,96 @@
+{
+ "dns-q01": {
+  "question": "example.com-এর আসল record কোন server রাখে?",
+  "explanation": "Root আর TLD server শুধু পরের ঠিকানা দেখায়; উত্তর দেয় authoritative server।",
+  "options": [
+   "example.com-এর authoritative nameserver",
+   ".com-এর TLD server",
+   "Root server",
+   "তোমার laptop"
+  ]
+ },
+ "dns-q02": {
+  "question": "TTL 86400-এর একটা A record বদলেছো, কিন্তু কয়েক ঘণ্টা পরেও user-রা পুরোনো IP-তে যাচ্ছে। কেন?",
+  "explanation": "পরিকল্পিত পরিবর্তনের বেশ আগে TTL কমিয়ে রাখো।",
+  "options": [
+   "Browser DNS আটকে দেয়",
+   "A record বদলানো যায় না",
+   "Resolver পুরোনো উত্তর সর্বোচ্চ ২৪ ঘণ্টা (TTL) পর্যন্ত cache করে রেখেছে",
+   "DNS বদলালে server restart দিতে হয়"
+  ]
+ },
+ "dns-q03": {
+  "question": "1.1.1.1-এর মতো recursive resolver কী করে?",
+  "explanation": "তোমার device সাধারণত শুধু একটা recursive resolver-এর সঙ্গেই কথা বলে।",
+  "options": [
+   "Client-এর হয়ে স্তরে স্তরে জিজ্ঞেস করে নাম খুঁজে দেয়, আর ফলাফল cache করে",
+   "Domain register করে",
+   "TLS certificate দেয়",
+   "তোমার website host করে"
+  ]
+ },
+ "dns-q04": {
+  "question": "কোন record নামকে IPv6 address-এর সঙ্গে মেলায়?",
+  "explanation": "A = IPv4, AAAA = IPv6।"
+ },
+ "dns-q05": {
+  "question": "Zone apex `example.com` সাধারণত CNAME হতে পারে না কেন?",
+  "explanation": "DNS provider-রা ALIAS/ANAME বা CNAME flattening দিয়ে এটা মেটায়।",
+  "options": [
+   "Apex domain-এ IPv6 লাগে",
+   "CNAME বাতিল হয়ে গেছে",
+   "একই নামে CNAME-এর সঙ্গে অন্য record থাকতে পারে না, অথচ apex-এ SOA আর NS record থাকতেই হয়",
+   "MX-এর জন্য এটা লাগে"
+  ]
+ },
+ "dns-q06": {
+  "question": "Email-এর SPF নীতি কোথায় প্রকাশ করা হয়?",
+  "explanation": "SPF, DKIM আর DMARC সবই TXT record।",
+  "options": [
+   "A record-এ",
+   "MX record-এ",
+   "TXT record-এ",
+   "CNAME record-এ"
+  ]
+ },
+ "dns-q07": {
+  "question": "দুটো MX record-এর priority 10 আর 20। কোন mail server-এ আগে চেষ্টা হবে?",
+  "explanation": "সংখ্যা যত ছোট, অগ্রাধিকার তত বেশি।",
+  "options": [
+   "দুটোতেই একসঙ্গে",
+   "Priority 10",
+   "Priority 20",
+   "যেকোনোটা"
+  ]
+ },
+ "dns-q08": {
+  "question": "`dig app.example.com` status NXDOMAIN দিচ্ছে। মানে কী?",
+  "explanation": "দেখো record-টা বানিয়েছো কি না, আর domain আসলে যে zone-এ delegate করা সেখানেই বানিয়েছো কি না।",
+  "options": [
+   "DNS-এ এই নামটাই নেই",
+   "Firewall port 443 আটকে দিয়েছে",
+   "Server বন্ধ",
+   "Certificate-এর মেয়াদ শেষ"
+  ]
+ },
+ "dns-q09": {
+  "question": "নতুন DNS provider-এ record যোগ করেছো। `dig` NXDOMAIN দেখায়, কিন্তু `dig @ns1.newprovider.net` ঠিক IP দেয়। সবচেয়ে সম্ভাব্য কারণ?",
+  "explanation": "Registrar-এ গিয়ে nameserver বদলাও।",
+  "options": [
+   "Record-এর শেষে ডট লাগবে",
+   "TTL শেষ হয়নি",
+   "Registrar এখনো domain-টা (NS record) পুরোনো provider-এ delegate করে রেখেছে",
+   "IPv6 বন্ধ"
+  ]
+ },
+ "dns-q10": {
+  "question": "`dig` ঠিক IP দেয়, কিন্তু `curl https://api.example.com` timeout হয়। এরপর কী?",
+  "explanation": "ঠিক IP এলে DNS-এর কাজ শেষ।",
+  "options": [
+   "একটা TXT record যোগ করা",
+   "TTL কমানো",
+   "এটাকে connection-এর সমস্যা ধরা: curl -v বা nc দিয়ে server, port, firewall/security group দেখা",
+   "DNS বদলাতেই থাকা"
+  ]
+ }
+}

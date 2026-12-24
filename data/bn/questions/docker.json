@@ -1,0 +1,112 @@
+{
+ "docker-q01": {
+  "question": "Image আর container-এর সম্পর্ক কী?",
+  "explanation": "এক image থেকে অনেক container চালানো যায়, প্রতিটির নিজের writable layer থাকে।",
+  "options": [
+   "Image হলো চলমান container",
+   "দুটো একই জিনিস",
+   "Image চলে VM-এ, container চলে host-এ",
+   "Container হলো image-এর চলমান instance"
+  ]
+ },
+ "docker-q02": {
+  "question": "Container virtual machine-এর চেয়ে এত দ্রুত চালু হয় কেন?",
+  "explanation": "Kernel চালু করতে হয় না, শুধু আলাদা করে রাখা একটা process শুরু হয়।",
+  "options": [
+   "Host-এর kernel ভাগ করে, আর guest OS চালু না করে namespace/cgroup দিয়ে process আলাদা রাখে",
+   "এদের filesystem নেই",
+   "এরা দ্রুততর disk ব্যবহার করে",
+   "এগুলো machine code-এ compile করা"
+  ]
+ },
+ "docker-q03": {
+  "question": "Volume ছাড়া Postgres চালিয়ে তারপর container-টা `docker rm` করলে। Data-র কী হবে?",
+  "explanation": "যা টিকিয়ে রাখতে হবে তার জন্য named volume ব্যবহার করো।",
+  "options": [
+   "নিজে নিজে host-এ চলে যায়",
+   "Container-এর writable layer-এর সঙ্গে হারিয়ে যায়",
+   "Docker backup রাখে",
+   "Image-এ থেকে যায়"
+  ]
+ },
+ "docker-q04": {
+  "question": "Code বদলালেই তোমার image সব pip package আবার install করে। Dockerfile-এ সম্ভাব্য সমস্যা কী?",
+  "explanation": "সব source copy করলে পরের সব layer-এর cache বাতিল হয়। আগে requirements.txt copy, install, তারপর code copy করো।",
+  "options": [
+   "ENTRYPOINT-এর বদলে CMD ব্যবহার",
+   "`RUN pip install -r requirements.txt`-এর আগে `COPY . .` আছে",
+   "python:3.12-slim ব্যবহার",
+   "EXPOSE নেই"
+  ]
+ },
+ "docker-q05": {
+  "question": "Container `-p 8000:8000` দিয়ে চলছে, কিন্তু host থেকে `curl localhost:8000` refused। সবচেয়ে সম্ভাব্য কারণ?",
+  "explanation": "Container-এর ভেতরের loopback-এ খোলা port দিয়ে পৌঁছানো যায় না।",
+  "options": [
+   "EXPOSE নেই",
+   "ভেতরের server 0.0.0.0-র বদলে 127.0.0.1-এ bind করেছে",
+   "Docker-এ port 8000 চলে না",
+   "Image বেশি বড়"
+  ]
+ },
+ "docker-q06": {
+  "question": "Dockerfile-এ `EXPOSE 8000` কী করে?",
+  "explanation": "এটা শুধু metadata। আসলে port খোলে `-p` (বা Compose-এর `ports`)।",
+  "options": [
+   "Container যে 8000-এ শোনে তা লিখে রাখে; port খুলতে তবু -p লাগে",
+   "Host-এ port 8000 খুলে দেয়",
+   "একটা server চালু করে",
+   "Firewall খুলে দেয়"
+  ]
+ },
+ "docker-q07": {
+  "question": "Django container-এর ভেতরে `DB_HOST=localhost` দিলে Postgres container-এ পৌঁছায় না। কেন?",
+  "explanation": "নিজের বানানো একই network-এর container-রা নাম ধরে একে অন্যকে পায়।",
+  "options": [
+   "Docker সব DB traffic আটকে দেয়",
+   "Port 80 হতে হবে",
+   "Container-এর ভেতরে localhost মানে সেই container নিজেই; একই network-এ db container/service-এর নাম ব্যবহার করো",
+   "Postgres localhost মানে না"
+  ]
+ },
+ "docker-q08": {
+  "question": "Container-এ PostgreSQL-এর data-র জন্য সবচেয়ে ভালো কোনটা?",
+  "explanation": "Named volume টিকে থাকে, আর Docker নিজে সামলায়।",
+  "options": [
+   "Container-এর writable layer",
+   "একটা named volume",
+   "একটা tmpfs mount",
+   "একটা environment variable"
+  ]
+ },
+ "docker-q09": {
+  "question": "`depends_on: [db]` দেওয়া আছে, তবু চালু হতেই web 'connection refused' দিয়ে crash করছে। কেন?",
+  "explanation": "Container চালু হওয়ার পরেও database তৈরি হতে কয়েক seconds লাগে।",
+  "options": [
+   "depends_on উপেক্ষা করা হয়",
+   "depends_on শুধু db container চালু হওয়া পর্যন্ত অপেক্ষা করে, Postgres connection নেওয়া পর্যন্ত না; condition: service_healthy সহ healthcheck যোগ করো",
+   "Port ভুল",
+   "Compose নামের অক্ষর ধরে service চালু করে"
+  ]
+ },
+ "docker-q10": {
+  "question": "`docker compose down -v` এমন কী করে যা `docker compose down` করে না?",
+  "explanation": "একদম পরিষ্কার database চাইলে তবেই -v দাও।",
+  "options": [
+   "Container চালু রাখে",
+   "বিস্তারিত log দেখায়",
+   "Image আবার build করে",
+   "Named volume-ও মুছে দেয়, database-এর data সহ"
+  ]
+ },
+ "docker-q11": {
+  "question": "Compose-এ `redis` নামের service-এ web কীভাবে পৌঁছায়?",
+  "explanation": "Compose-এর project network service-এর নাম ধরে DNS দেয়।",
+  "options": [
+   null,
+   "Host-এর public IP দিয়ে",
+   null,
+   null
+  ]
+ }
+}

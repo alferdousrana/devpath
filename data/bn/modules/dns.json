@@ -1,0 +1,228 @@
+{
+ "tagline": "নাম কীভাবে address হয়, আর সমস্যাটা DNS-এর কি না কীভাবে বুঝবে।",
+ "overview": "প্রতিটি deployment-এ DNS লাগে: domain-কে তোমার server-এর দিকে ঘোরানো, `api.` subdomain যোগ করা, certificate বা GitHub Pages-এর জন্য মালিকানা প্রমাণ, email configure করা। এই module দেখায় নাম খোঁজা কীভাবে কাজ করে, কোন record কোন কাজে লাগে, আর সমস্যা খোঁজার একটা ভরসার নিয়ম।",
+ "objectives": [
+  "DNS-এর স্তরগুলো আর নাম খোঁজার পুরো পথ বোঝানো।",
+  "Caching আর TTL বোঝানো, record বদলের পরিকল্পনা করা।",
+  "A, AAAA, CNAME, MX আর TXT record ঠিকভাবে configure করা।",
+  "dig দিয়ে DNS সমস্যা ধরা, আর সেটা connection-এর সমস্যা থেকে আলাদা করা।"
+ ],
+ "concepts": [
+  [
+   null,
+   "Client-এর হয়ে নাম খুঁজে দেয় এমন server।"
+  ],
+  [
+   null,
+   "একটা zone-এর আসল তথ্যের উৎস।"
+  ],
+  [
+   null,
+   "Zone-এ নির্দিষ্ট type-এর একটা entry।"
+  ],
+  [
+   null,
+   "Cache-এ কতক্ষণ থাকবে।"
+  ],
+  [
+   null,
+   "একটা zone-কে তার nameserver-এর দিকে নির্দেশ করা।"
+  ]
+ ],
+ "notes": [
+  "আসল tool হলো `dig`; এর status আর অংশগুলো পড়তে শেখো।",
+  "তোমার domain কোথায় delegate করা তা সবসময় জানো।",
+  "Migration-এর আগে TTL-এর পরিকল্পনা করো।"
+ ],
+ "checkpoints": {
+  "explain": [
+   "নাম খোঁজার পথ",
+   "CNAME বনাম A",
+   "TTL আর পরিবর্তন ছড়ানো (propagation)"
+  ],
+  "use": [
+   null,
+   "নতুন service-এর জন্য record বসানো"
+  ],
+  "debug": [
+   "Record বানানোর পরেও NXDOMAIN",
+   "এখনো পুরোনো IP আসছে",
+   "ভুল nameserver-এ delegation"
+  ],
+  "build": [
+   "GitHub Pages-এ নিজের domain দিয়ে এই app-এর DNS"
+  ]
+ },
+ "tasks": [
+  {
+   "title": "একটা lookup-এর পথ দেখো",
+   "goal": "স্তরগুলো নিজের চোখে দেখো।",
+   "steps": [
+    "প্রতিদিন ব্যবহার করো এমন তিনটা domain-এ `dig +trace` চালাও।",
+    "প্রতি স্তরের TTL লিখে রাখো।",
+    "দুটো public resolver-কে জিজ্ঞেস করে উত্তর আর TTL কমে আসা মেলাও।"
+   ]
+  },
+  {
+   "title": "DevPath-এর জন্য নিজের domain",
+   "goal": "একটা domain বা subdomain GitHub Pages-এর দিকে ঘোরাও।",
+   "steps": [
+    "একটা CNAME বানাও `learn.yourdomain.com` → `yourname.github.io`।",
+    "Repo-র Pages setting-এ custom domain বসাও।",
+    "`dig +short` দিয়ে যাচাই করো আর Enforce HTTPS চালু করো।"
+   ]
+  }
+ ],
+ "lessons": {
+  "dns-resolution": {
+   "title": "Domain, resolver, nameserver আর lookup কীভাবে হয়",
+   "summary": "DNS-এর স্তর, আর যে ধাপগুলোতে একটা নাম IP address হয়।",
+   "simple": "**DNS** (Domain Name System) `api.example.com`-এর মতো নামকে IP address-এ বদলে দেয়। এটা অনেক জায়গায় ছড়ানো, স্তরে সাজানো আর প্রচুর cache করা একটা database।",
+   "technical": "স্তর (ডান থেকে বামে পড়ো): root `.` → **TLD** (`com`, `org`, `bd`) → **domain** (`example.com`, registrar থেকে কেনা) → **subdomain** (`api.example.com`)।\n\nকে কী করে:\n- **Stub resolver**: তোমার OS/app-এর ভেতরের ছোট client।\n- **Recursive resolver**: তোমার হয়ে খোঁজার কাজটা করে (তোমার ISP-র, `8.8.8.8`, `1.1.1.1`) আর উত্তর cache করে।\n- **Authoritative nameserver**: একটা zone-এর আসল record রাখে (তোমার DNS provider-এ ঠিক করা, যেমন Cloudflare, Route 53)। Registrar **NS record** দিয়ে domain-কে এদের দিকে নির্দেশ করে।\n\nCache খালি থাকলে `api.example.com` খোঁজা হয় এভাবে:\n1. App জিজ্ঞেস করে OS-এর stub resolver-কে (সে `/etc/hosts` আর নিজের cache দেখে)।\n2. Stub জিজ্ঞেস করে recursive resolver-কে।\n3. Recursive জিজ্ঞেস করে **root** server-কে → সে `.com` server-এর ঠিকানা দেয়।\n4. `.com`-এর TLD server-কে জিজ্ঞেস → সে `example.com`-এর nameserver দেখায়।\n5. **Authoritative** server-কে জিজ্ঞেস → A/AAAA record পাওয়া যায়।\n6. **TTL** পর্যন্ত cache করে রাখে আর উত্তর ফেরত দেয়।\n\n**TTL** (time to live, seconds-এ) ঠিক করে কতক্ষণ cache থাকবে। TTL লম্বা হলে চাপ কমে, কিন্তু পরিবর্তন ছড়াতে দেরি হয়; তাই পরিকল্পিত migration-এর এক দিন **আগে** TTL কমাও। DNS UDP port 53 ব্যবহার করে (বড় উত্তর/zone transfer-এ TCP); DoH/DoT এটা encrypt করে।",
+   "analogy": "DNS হলো অচেনা শহরে রাস্তা জিজ্ঞেস করা: তথ্যকেন্দ্র (recursive resolver) জিজ্ঞেস করে জাতীয় অফিসকে (root), সে পাঠায় আঞ্চলিক অফিসে (TLD), সে পাঠায় বিল্ডিং-এর ম্যানেজারের কাছে (authoritative), আর সে ঠিক রুম নম্বর (IP) বলে। তথ্যকেন্দ্র কিছুক্ষণ সেটা মনে রাখে (TTL)।",
+   "example": {
+    "explain": "`+trace` নিজেই স্তরগুলো ধরে হাঁটে: root → com → example.com-এর nameserver → উত্তর, যার TTL 300 seconds।"
+   },
+   "terms": [
+    [
+     null,
+     "Client-দের হয়ে নাম খোঁজে আর ফলাফল cache করে এমন server।"
+    ],
+    [
+     null,
+     "যে server zone-এর আসল record রাখে।"
+    ],
+    [
+     null,
+     ".com বা .bd-এর মতো সবচেয়ে উপরের domain।"
+    ],
+    [
+     null,
+     "একটা উত্তর কতক্ষণ cache রাখা যাবে।"
+    ],
+    [
+     null,
+     "যে record-গুলোর জন্য একটা nameserver আসল উৎস।"
+    ]
+   ],
+   "remember": [
+    "Root → TLD → authoritative; recursive resolver এই পথে হাঁটে আর cache করে।",
+    "পরিবর্তন কত দ্রুত ছড়াবে ঠিক করে TTL।",
+    "TTL কমাও migration-এর আগে, মাঝখানে না।"
+   ],
+   "mistakes": [
+    "24h TTL-এর record বদলে সঙ্গে সঙ্গে ফল আশা করা।",
+    "`/etc/hosts` যে DNS-এর আগে খাটে তা ভুলে যাওয়া।",
+    "Registrar আর DNS host গুলিয়ে ফেলা।"
+   ],
+   "interview": [
+    "নতুন একটা domain খোঁজার সময় কী কী ঘটে, ধাপে ধাপে বলো।",
+    "TTL কী, আর migration-এ এর প্রভাব কী?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: `dig +trace` দিয়ে delegation-এর পুরো পথ দেখা?",
+    "বোঝাতে পারবে: recursive বনাম authoritative server।"
+   ]
+  },
+  "dns-records": {
+   "title": "Record-এর ধরন: A, AAAA, CNAME, MX, TXT (আর NS)",
+   "summary": "প্রতিটি backend service-এর জন্য যে record-গুলো বসাতে হবে।",
+   "simple": "DNS zone হলো **record**-এর তালিকা। প্রতিটির একটা নাম, type, TTL আর মান থাকে। প্রচলিত type-গুলো নামকে IP-র সঙ্গে মেলায়, এক নামকে আরেক নামে পাঠায়, email কোথায় যাবে বলে, আর যাচাই বা security-র লেখা প্রকাশ করে।",
+   "technical": "- **A**: নাম → IPv4 address। `api.example.com. 300 IN A 203.0.113.10`\n- **AAAA**: নাম → IPv6 address।\n- **CNAME**: নাম → আরেকটা নাম (alias)। `www.example.com CNAME example.netlify.app`। Resolver তারপর লক্ষ্যের নামটা খোঁজে। একই নামে CNAME-এর সঙ্গে অন্য record থাকতে পারে না, আর zone apex (`example.com` নিজে) CNAME হতে পারে না। তার বদলে provider-রা দেয় **ALIAS/ANAME** বা CNAME flattening।\n- **MX**: domain-এর mail server, priority সহ (ছোট সংখ্যা = আগে)। `example.com MX 10 mail1.example.com`। এটা একটা নামকে নির্দেশ করবে, IP-কে না।\n- **TXT**: যেকোনো লেখা; কাজে লাগে **SPF** (`v=spf1 include:_spf.google.com ~all`), **DKIM** key, **DMARC** নীতি, আর domain-এর মালিকানা প্রমাণে (Google, GitHub Pages, certificate নেওয়া)।\n- **NS**: zone-কে nameserver-এ delegate করে। **SOA**: zone-এর metadata। **CAA**: কোন CA certificate দিতে পারবে। **SRV**: port সহ service-এর ঠিকানা।\n\nBackend-এ সাধারণত: `api` → load balancer-এর A record, বা cloud provider-এর hostname-এ CNAME; apex → CDN-এ ALIAS; আর email যাচাই ও মালিকানা প্রমাণে TXT record।",
+   "analogy": "A record হলো রাস্তার ঠিকানা। CNAME হলো একটা চিরকুট: \"Ana এখন Ben-এর বাসায় থাকে, Ben-এর ঠিকানা দেখুন।\" MX হলো চিঠির ঘরের সাইনবোর্ড। TXT হলো notice board, যেখানে তুমি বিল্ডিং-টা যে তোমার তার প্রমাণ লাগিয়ে রাখো।",
+   "example": {
+    "explain": "প্রতিটি query একটাই record type চায়। MX-এর উত্তরে priority থাকে; TXT-এ থাকে SPF আর মালিকানা যাচাইয়ের লেখা।"
+   },
+   "terms": [
+    [
+     null,
+     "IPv4 / IPv6 address-এর record।"
+    ],
+    [
+     null,
+     "আরেকটা hostname-এর alias।"
+    ],
+    [
+     null,
+     "Priority সহ mail server।"
+    ],
+    [
+     null,
+     "লেখার record: SPF, DKIM, DMARC, মালিকানা যাচাই।"
+    ],
+    [
+     null,
+     "Apex-এ CNAME-এর মতো কাজ করার provider-এর সুবিধা।"
+    ]
+   ],
+   "remember": [
+    "A/AAAA → IP, CNAME → নাম।",
+    "Apex-এ বা অন্য record-এর পাশে CNAME না।",
+    "Email যাচাই থাকে TXT-এ (SPF/DKIM/DMARC)।"
+   ],
+   "mistakes": [
+    "মূল domain-এ CNAME।",
+    "MX-কে IP বা CNAME-এর দিকে নির্দেশ করা।",
+    "একাধিক SPF TXT record (একটাই রাখা যায়)।"
+   ],
+   "interview": [
+    "CNAME আর A record, কখন কোনটা?",
+    "SPF আর DKIM কী কাজে লাগে?"
+   ],
+   "practice": [
+    "বানাতে পারবে: নতুন domain-এ app, api, www আর email-এর DNS record?",
+    "Debug করতে পারবে: GitHub Pages-এর custom domain 'improperly configured' দেখাচ্ছে।"
+   ]
+  },
+  "dns-troubleshooting": {
+   "title": "DNS lookup আর সমস্যা খোঁজা",
+   "summary": "সমস্যাটা DNS-এর কি না তা dig, nslookup আর host দিয়ে বের করা।",
+   "simple": "\"দোষ সবসময় DNS-এর\" কথাটা রসিকতা, কারণ DNS-এর সমস্যা দেখতে অন্য সব সমস্যার মতো: timeout, ভুল site, certificate error। কয়েকটা command দিয়ে দ্রুত জানা যায় নামটা পাওয়া যাচ্ছে কি না, কোন IP-তে যাচ্ছে, আর কার চোখে দেখা।",
+   "technical": "Tool: `dig name type` (সবচেয়ে বিস্তারিত), `dig +short`, `nslookup name`, `host name`, `getent hosts name` (/etc/hosts সহ system যে ক্রমে খোঁজে সেটাই ব্যবহার করে, অর্থাৎ তোমার app আসলে যা দেখে)।\n\nযা যা দেখবে:\n1. **নামটা কি পাওয়া যাচ্ছে?** `dig api.example.com`। Status `NXDOMAIN` = নামটাই নেই; `SERVFAIL` = resolver উত্তর আনতে পারেনি (প্রায়ই DNSSEC নষ্ট বা nameserver-এ পৌঁছানো যাচ্ছে না); উত্তর ছাড়া `NOERROR` = নাম আছে, কিন্তু ওই type-এর record নেই।\n2. **Authoritative server কী বলে?** `dig @ns1.dnsprovider.net api.example.com` cache এড়িয়ে যায়। Authoritative ঠিক কিন্তু তোমার resolver ভুল হলে সেটা cache-এর ব্যাপার। TTL শেষ হওয়া পর্যন্ত অপেক্ষা করো।\n3. **Resolver মেলাও**: `dig @1.1.1.1` বনাম `dig @8.8.8.8` বনাম তোমার default।\n4. **নিজের computer-এর কিছু কি আগে খাটছে**: `/etc/hosts`, VPN-এর DNS, অফিসের DNS, container-এর ভেতরে Docker-এর DNS (`127.0.0.11`)।\n5. **Delegation**: `dig NS example.com` আর `whois`। Registrar-এর nameserver কি সেগুলোই যেখানে তুমি record বদলাচ্ছো?\n\nDNS আর connection আলাদা করো: `dig` ঠিক IP দিলে service-টা যাচাই করো `curl -v --resolve api.example.com:443:203.0.113.10 https://api.example.com` বা `nc -zv IP 443` দিয়ে। তখন সেটা আর DNS-এর সমস্যা না।",
+   "analogy": "DNS-এর সমস্যা খোঁজা মানে phone book-এর সমস্যা দেখা: নামটা আদৌ আছে কি না, প্রকাশকের মূল কপি (authoritative) আর তোমার ছাপা কপি (cache) মেলে কি না, আর কারও লাগানো চিরকুট (/etc/hosts) আসল লেখা ঢেকে রেখেছে কি না।",
+   "example": {
+    "explain": "Record যোগ হয়েছে নতুন DNS provider-এ, কিন্তু registrar-এর NS record এখনো পুরোনোটার দিকে। Registrar-এ গিয়ে delegation ঠিক করো।"
+   },
+   "terms": [
+    [
+     null,
+     "যে নাম জিজ্ঞেস করা হয়েছে তা নেই।"
+    ],
+    [
+     null,
+     "Resolver উত্তর আনতে পারেনি।"
+    ],
+    [
+     null,
+     "নির্দিষ্ট একটা nameserver-কে সরাসরি জিজ্ঞেস করা।"
+    ],
+    [
+     null,
+     "উপরের স্তরের NS record, যা zone-এর nameserver-কে নির্দেশ করে।"
+    ],
+    [
+     null,
+     "নিজের computer-এর file, যা DNS-এর আগে খাটে।"
+    ]
+   ],
+   "remember": [
+    "NXDOMAIN ≠ SERVFAIL ≠ খালি NOERROR।",
+    "Cache এড়াতে সরাসরি authoritative server-কে জিজ্ঞেস করো।",
+    "DNS ঠিক IP দিলে connection আলাদা করে debug করো।"
+   ],
+   "mistakes": [
+    "Domain যেখানে delegate করা নেই সেই provider-এ record বদলানো।",
+    "/etc/hosts-এ থেকে যাওয়া পুরোনো লাইন ভুলে যাওয়া।",
+    "TTL শেষ হওয়ার আগেই ধীরে ছড়ানো পরিবর্তনকে 'নষ্ট' বলা।"
+   ],
+   "interview": [
+    "নতুন subdomain তোমার কাছে চলছে, সহকর্মীর কাছে না। কীভাবে খুঁজবে?",
+    "SERVFAIL দেখলে কী সন্দেহ করবে?"
+   ],
+   "practice": [
+    "Debug করতে পারবে: এইমাত্র বানানো record-এ NXDOMAIN?",
+    "ব্যবহার করতে পারবে: DNS-এর সমস্যা আর firewall-এর সমস্যা আলাদা করা।"
+   ]
+  }
+ }
+}

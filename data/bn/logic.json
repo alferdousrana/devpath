@@ -1,0 +1,194 @@
+{
+ "logic-01": {
+  "question": "এটা কী দেখাবে?",
+  "explanation": "দুটো call একই default list ব্যবহার করে, আর `print` চলে দুটো call-ই append করার পরে। তাই দুটো নামই `[1, 2]` দেখায়।",
+  "title": "Mutable default-এর ফাঁদ"
+ },
+ "logic-02": {
+  "question": "এটা কী দেখাবে?",
+  "explanation": "Closure `i`-এর মান না, variable-টাকেই ধরে রাখে। Loop শেষে তিনটা lambda-র জন্যই `i` হলো 2। ঠিক করতে `lambda i=i: i`।",
+  "title": "Loop-এর ভেতরে closure"
+ },
+ "logic-03": {
+  "question": "এটা কী দেখাবে?",
+  "explanation": "`s[3:0:-1]` শুরু হয় index 3 থেকে (মান 4), উল্টো দিকে যায়, আর index 0-র আগেই থামে।",
+  "title": "Slicing"
+ },
+ "logic-04": {
+  "question": "কী দেখাবে?",
+  "explanation": "`d.values()`-এর উপর loop চালালে 1, 2, 3 আসে; যোগফল 6।",
+  "title": "Dict-এর উপর loop"
+ },
+ "logic-05": {
+  "question": "কী দেখাবে?",
+  "explanation": "n হয় 37 → 18 → 9 → 4 → 2 → 1 (পূর্ণসংখ্যায় অর্ধেক), তাই loop-এর ভেতরটা 5 বার চলে।",
+  "title": "while loop ধরে ধরে চালাও"
+ },
+ "logic-06": {
+  "question": "কী দেখাবে?",
+  "explanation": "`gen()` call করলেই কিছু হয় না, loop বা next শুরু হলে তবেই চলে; প্রথম `next` প্রথম yield পর্যন্ত যায়, তাই আগে 'start', তারপর 0 দেখায়।",
+  "title": "Generator কখন চলে",
+  "options": [
+   null,
+   null,
+   "কিছুই না",
+   null
+  ]
+ },
+ "logic-07": {
+  "question": "এই function-এর শেষ item ফেরত দেওয়ার কথা, কিন্তু IndexError দেয়। সমাধান কী?",
+  "explanation": "Index চলে 0..len-1। শেষ item-এর জন্য Python-এ স্বাভাবিক লেখা `items[-1]` (খালি list কি না তবু দেখতে হবে)।",
+  "title": "এক ঘরের ভুল (off-by-one)",
+  "options": [
+   "Tuple বানানো",
+   "`return items[len(items)]` ঠিকই আছে",
+   "`items[len(items) - 1]` বা `items[-1]` ব্যবহার করা",
+   "`items[0]` ব্যবহার করা"
+  ]
+ },
+ "logic-08": {
+  "question": "User-রা বলছে order হারিয়ে যাচ্ছে, অথচ log-এ কোনো error নেই। আসল bug কোনটা?",
+  "explanation": "নির্দিষ্ট exception ধরো, log করো, তারপর আবার raise করো বা স্পষ্ট করে ব্যর্থতা জানাও।",
+  "title": "চুপচাপ গিলে ফেলা",
+  "options": [
+   "`order` global হওয়া উচিত",
+   "`save()` ধীর",
+   "খালি `except: pass` সব ব্যর্থতা লুকিয়ে ফেলে, bug আর database error-ও",
+   "Function-এর return value লাগবে"
+  ]
+ },
+ "logic-09": {
+  "question": "ছোট সংখ্যা দিয়ে test-এ এটা কাজ করে, কিন্তু production-এ বড় ID-তে ব্যর্থ হয়। কেন?",
+  "explanation": "None-এর মতো একটাই থাকে এমন জিনিস ছাড়া মান মেলাতে কখনো `is` না।",
+  "title": "Identity দিয়ে সংখ্যা তুলনা",
+  "options": [
+   "ID-গুলো string",
+   "Integer overflow হয়",
+   "dict-এর ক্রম নেই",
+   "`is` দেখে একই object কি না; CPython শুধু ছোট int (-5..256) cache করে, তাই সমান বড় int আলাদা object হতে পারে। `==` ব্যবহার করো"
+  ]
+ },
+ "logic-10": {
+  "question": "Time complexity কত?",
+  "explanation": "n-টা item-এর প্রতিটির জন্য ভেতরের loop n বার চলে: n × n।",
+  "title": "Nested loop-এর complexity"
+ },
+ "logic-11": {
+  "question": "`has_duplicate`-কে গড়ে O(n) করা যায় কীভাবে?",
+  "explanation": "Set-এ খোঁজা আর ঢোকানো গড়ে O(1), তাই একবার ঘুরে আসা O(n)। আগে sort করলে O(n log n) হতো।",
+  "title": "Linear বানাও",
+  "options": [
+   "আগে sort করা: O(n)",
+   "দেখা মানগুলো set-এ রাখা, আর প্রথমবার একই মান পেলেই True ফেরত দেওয়া",
+   "Sort ছাড়াই two pointers",
+   "আর ভালো করা যায় না"
+  ]
+ },
+ "logic-12": {
+  "question": "1,000,000 item-এর sorted array-তে একটা item খুঁজতে binary search-এ সর্বোচ্চ কতবার তুলনা লাগে?",
+  "explanation": "প্রতি ধাপে সীমা অর্ধেক হয়: log₂(1,000,000) ≈ 20।",
+  "title": "Binary search-এর খরচ",
+  "options": [
+   "প্রায় 500,000",
+   "প্রায় 20",
+   "প্রায় 1,000",
+   null
+  ]
+ },
+ "logic-13": {
+  "question": "LRU cache-এ চাই O(1) get, O(1) put, আর সবচেয়ে আগে ব্যবহার হওয়া key O(1)-এ বাদ দেওয়া। কোন জুটিতে হবে?",
+  "explanation": "Hash map O(1)-এ node খুঁজে দেয়; linked list O(1)-এ node সামনে আনে আর শেষেরটা বাদ দেয়। `functools.lru_cache` আর `OrderedDict.move_to_end` এই ধারণাতেই চলে।",
+  "title": "সঠিক structure বাছো: LRU",
+  "options": [
+   "একটাই list",
+   "Binary heap",
+   "একটা hash map আর একটা doubly linked list (Python-এ `OrderedDict`)",
+   "Sorted array"
+  ]
+ },
+ "logic-14": {
+  "question": "Background job যে ক্রমে আসে সেই ক্রমেই করতে হবে। কোন structure মানায়?",
+  "explanation": "যে আগে আসে সে আগে বের হয়। Python-এ `collections.deque` দুই মাথাতেই O(1)-এ যোগ আর বাদ দেয়; `list.pop(0)` O(n)।",
+  "title": "Queue বনাম stack"
+ },
+ "logic-15": {
+  "question": "এরপর কত: 2, 6, 12, 20, 30, ?",
+  "explanation": "পার্থক্যগুলো 4, 6, 8, 10, তাই পরেরটা 12: 30 + 12 = 42। (প্রতিটি পদ n × (n+1)।)",
+  "title": "ধারার পরেরটা"
+ },
+ "logic-16": {
+  "question": "Binary-তে দুইয়ের power হলো 1, 10, 100, 1000… ধনাত্মক পূর্ণসংখ্যা n ঠিক কখন দুইয়ের power, তা কোন expression বলে?",
+  "explanation": "দুইয়ের power-এ একটাই 1-bit থাকে; 1 বিয়োগ করলে সেটা 0 হয় আর নিচের সব bit 1 হয়, তাই AND করলে 0। খেয়াল করো: Python-এ লিখতে হবে `(n & (n - 1)) == 0`, কারণ `==` `&`-এর আগে হিসাব হয়।",
+  "title": "Bit-এর ধরন"
+ },
+ "logic-17": {
+  "question": "তিনটা server নিজেদের খবর দিচ্ছে। A বলে 'B বন্ধ।' B বলে 'C বন্ধ।' C বলে 'A আর B দুটোই বন্ধ।' আসলে ঠিক একটা server চালু; চালু server সত্যি বলে, বন্ধ server মিথ্যা বলে। কোনটা চালু?",
+  "explanation": "একটা একটা করে দেখো। **A চালু হলে:** 'B বন্ধ' সত্যি, তাই B বন্ধ; B-র মিথ্যা কথা 'C বন্ধ' মানে C চালু। দুটো চালু হয়ে গেল, মেলে না। **C চালু হলে:** 'A আর B বন্ধ' সত্যি; তাহলে A-র কথা 'B বন্ধ' বন্ধ server-এর মুখে সত্যি হয়ে যায়, মেলে না। **B চালু হলে:** 'C বন্ধ' সত্যি; A-র কথা 'B বন্ধ' মিথ্যা (ঠিক আছে, A বন্ধ); C-র কথা 'A আর B বন্ধ' মিথ্যা (ঠিক আছে)। শুধু B-তেই সব মেলে।",
+  "title": "কে মিথ্যা বলছে?",
+  "options": [
+   null,
+   null,
+   "কোনোটাই না",
+   null
+  ]
+ },
+ "logic-18": {
+  "question": "নিয়ম: 'Request-এ valid token থাকলে সেটা authenticated।' একটা request authenticated। এ থেকে কী বলা যায়?",
+  "explanation": "এই ভুল যুক্তির নাম affirming the consequent। Authentication-এর জন্য valid token যথেষ্ট, কিন্তু অপরিহার্য না।",
+  "title": "Necessary বনাম sufficient",
+  "options": [
+   "এতে token নেই",
+   "এতে valid token আছে",
+   "Token-এর মেয়াদ শেষ",
+   "Token নিয়ে নিশ্চিত কিছুই না; authentication অন্য উপায়েও হতে পারে (যেমন session)"
+  ]
+ },
+ "logic-19": {
+  "question": "একটা client ব্যর্থ request exponential backoff দিয়ে আবার চেষ্টা করে: শুরু 1 s, প্রতিবার দ্বিগুণ, সর্বোচ্চ ৫ বার। সব ব্যর্থ হলে মোট কত সময় অপেক্ষা?",
+  "explanation": "অপেক্ষা 1 + 2 + 4 + 8 + 16 = 31 seconds। বাস্তবে client-রা সঙ্গে random jitter যোগ করে, যাতে সবাই একই মুহূর্তে retry না করে।",
+  "title": "Backoff দিয়ে retry"
+ },
+ "logic-20": {
+  "question": "Sort করা না এমন একটা list আর একটা target দেওয়া আছে। একবার ঘুরেই এমন দুটো সংখ্যা বের করো যাদের যোগফল target। মূল বুদ্ধিটা কী?",
+  "explanation": "Hash map দিয়ে একবার ঘোরায় সময় O(n), জায়গা O(n)।",
+  "title": "Two-sum-এর কৌশল",
+  "options": [
+   "Sort করে প্রতিটি item-এর জন্য binary search",
+   "Recursion ব্যবহার করা",
+   "সব জোড়া চেষ্টা করা",
+   "প্রতিটি x-এর জন্য দেখা, আগে দেখা মানের hash set/map-এ target − x আছে কি না; তারপর x যোগ করা"
+  ]
+ },
+ "logic-21": {
+  "question": "কী দেখাবে?",
+  "explanation": "`and` প্রথম falsy মান পেলেই থেমে যায়, তাই `check()` কখনো call হয় না।",
+  "title": "Short-circuit",
+  "options": [
+   null,
+   null,
+   "কিছুই না",
+   null
+  ]
+ },
+ "logic-22": {
+  "question": "কী দেখাবে?",
+  "explanation": "খালি না এমন যেকোনো string truthy, `\"0\"` বা `\"False\"` হলেও। এজন্যই env var-এর boolean স্পষ্ট করে পড়তে হয়।",
+  "title": "Truthiness"
+ },
+ "logic-23": {
+  "question": "customers-এ 3টা row (id 1,2,3)। orders-এ customer 1-এর দুটো order আর customer 2-এর একটা order আছে। এই query কয়টা row দেবে?",
+  "explanation": "LEFT JOIN সব customer রাখে: customer 1 দুবার (দুটো order), customer 2 একবার, customer 3 একবার NULL সহ। মোট 4।",
+  "title": "SQL-এ কয়টা row"
+ },
+ "logic-24": {
+  "question": "`POST /payments`-এ client timeout পেয়ে আবার পাঠাল। অথচ server প্রথম request-টা আসলে শেষ করেছিল। কোন design দুবার টাকা কাটা ঠেকায়?",
+  "explanation": "প্রথম চেষ্টা সফল হয়েছে কি না client-এর জানার উপায় নেই, তাই retry নিরাপদ করার দায়িত্ব server-এর।",
+  "title": "HTTP retry",
+  "options": [
+   "Idempotency-Key header বাধ্যতামূলক করা, আর একই key আবার এলে রাখা ফলাফলটাই ফেরত দেওয়া",
+   "Timeout কমানো",
+   "তার বদলে GET ব্যবহার করা",
+   "দ্বিতীয় call-এ 500 দেওয়া"
+  ]
+ }
+}

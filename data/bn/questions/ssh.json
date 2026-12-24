@@ -1,0 +1,86 @@
+{
+ "ssh-q01": {
+  "question": "Server-এর `authorized_keys`-এ কোন key যায়?",
+  "explanation": "Public key দেওয়া নিরাপদ; private key কখনো তোমার machine ছাড়ে না।",
+  "options": [
+   "তোমার public key",
+   "দুটো key-ই",
+   "Server-এর host key",
+   "তোমার private key"
+  ]
+ },
+ "ssh-q02": {
+  "question": "Public key দিয়ে login-এর সময় তোমার পরিচয় কী প্রমাণ করে?",
+  "explanation": "শুধু signature যায়, private key কখনো না।",
+  "options": [
+   "তোমার private key server-এ upload হয়",
+   "তোমার client private key দিয়ে server-এর challenge-এ sign করে; server তোমার public key দিয়ে যাচাই করে",
+   "Server তোমাকে email-এ code পাঠায়",
+   "তোমার IP address"
+  ]
+ },
+ "ssh-q03": {
+  "question": "SSH সতর্ক করছে 'REMOTE HOST IDENTIFICATION HAS CHANGED'। কী করা উচিত?",
+  "explanation": "নিরীহ হতে পারে (নতুন করে বানানো server), আবার man-in-the-middle-ও হতে পারে। নতুন fingerprint অন্য পথে মিলিয়ে নাও।",
+  "options": [
+   "কারণ যাচাই করা: server কি নতুন করে বানানো, বা IP কি আবার ব্যবহার হয়েছে? তারপরই known_hosts-এর লাইন বদলানো",
+   "সব জায়গায় StrictHostKeyChecking বন্ধ করা",
+   "উপেক্ষা করা",
+   "known_hosts মুছে এগিয়ে যাওয়া"
+  ]
+ },
+ "ssh-q04": {
+  "question": "Key দিয়ে login হচ্ছে না; `ssh -v` দেখায় key দেওয়া হয়েছে কিন্তু নেয়নি। authorized_keys-এ ঠিক key-ই আছে। সাধারণ কারণ কী?",
+  "explanation": "sshd চায় ~/.ssh 700 আর authorized_keys 600, মালিক ওই user।",
+  "options": [
+   "Key-র type ভুল",
+   "Port 22 বন্ধ",
+   "Server-এর ~/.ssh বা authorized_keys-এর permission বেশি খোলা, তাই sshd সেগুলো উপেক্ষা করে",
+   "Passphrase ভুল"
+  ]
+ },
+ "ssh-q05": {
+  "question": "`~/.ssh/config`-এ `Host prod` লিখলে কী সুবিধা হয়?",
+  "explanation": "এটা client-এর দিকের alias, সঙ্গে connection-এর setting।",
+  "options": [
+   "নতুন key বানানো যায়",
+   "prod নামে server চালানো যায়",
+   "Encryption বন্ধ করা যায়",
+   "রাখা HostName, User, Port আর key দিয়ে শুধু `ssh prod` লিখেই connect করা যায়"
+  ]
+ },
+ "ssh-q06": {
+  "question": "`ssh -L 5433:localhost:5432 prod` কী করে?",
+  "explanation": "যে database শুধু server-এর ভেতরে শোনে তাতে পৌঁছানোর দারুণ উপায়।",
+  "options": [
+   "Database copy করে",
+   "prod-এ port 5432 সবার জন্য খুলে দেয়",
+   "SSH-এর port বদলায়",
+   "তোমার local port 5433-কে SSH দিয়ে prod-এর localhost-এর port 5432-তে পাঠায়"
+  ]
+ },
+ "ssh-q07": {
+  "question": "একটা build directory বারবার server-এ sync করতে কোন tool সবচেয়ে ভালো?",
+  "explanation": "rsync শুধু যা বদলেছে তা পাঠায়, আর বাদ দেওয়া file মুছতেও পারে।",
+  "options": [
+   null,
+   null,
+   null,
+   "প্রতিবার scp -r"
+  ]
+ },
+ "ssh-q08": {
+  "question": "sshd_config-এর কোন setting password দিয়ে login বন্ধ করে?",
+  "explanation": "আগে নিশ্চিত হও key দিয়ে login চলছে, আর বদলানোর সময় একটা session খোলা রাখো।"
+ },
+ "ssh-q09": {
+  "question": "SSH-কে port 22 থেকে 2222-তে নেওয়া কি শক্ত security?",
+  "explanation": "লুকিয়ে রাখা একাই কোনো সুরক্ষা না।",
+  "options": [
+   "না, SSH শুধু 22-এ চলে",
+   "হ্যাঁ, সব আক্রমণ থেমে যায়",
+   "না; bot-এর জন্য log-এর ভিড় কমে, কিন্তু আসল security আসে শুধু key দিয়ে login, root login বন্ধ, firewall আর আপডেট থেকে",
+   "হ্যাঁ, 1024-এর উপরের port encrypted"
+  ]
+ }
+}

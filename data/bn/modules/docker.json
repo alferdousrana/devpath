@@ -1,0 +1,277 @@
+{
+ "tagline": "Service একবার প্যাকেট করো, সব জায়গায় হুবহু একইভাবে চালাও।",
+ "overview": "আজকাল backend service বানানো, পাঠানো আর চালানো হয় container দিয়ে। এই module দেখায় image আর container আসলে কী, কীভাবে ভালো Dockerfile লিখতে হয়, data আর networking কীভাবে কাজ করে, আর Compose দিয়ে কীভাবে পুরো Django + PostgreSQL + Redis stack চালাতে হয়।",
+ "objectives": [
+  "Image, layer, container বোঝানো, আর container ও VM-এর পার্থক্য বলা।",
+  "Python service-এর জন্য cache কাজে লাগায় এমন, non-root Dockerfile লেখা।",
+  "Volume দিয়ে data রাখা আর network দিয়ে container জোড়া।",
+  "Environment variable দিয়ে container configure করা।",
+  "Docker Compose দিয়ে কয়েকটা service-এর stack চালানো আর debug করা।"
+ ],
+ "concepts": [
+  [
+   null,
+   "স্তরে স্তরে গড়া read-only template।"
+  ],
+  [
+   null,
+   "একটা image থেকে চালানো আলাদা করা process।"
+  ],
+  [
+   null,
+   "বানানোর রেসিপি।"
+  ],
+  [
+   null,
+   "স্থায়ী storage।"
+  ],
+  [
+   null,
+   "Container-দের মধ্যে যোগাযোগ, যেখানে নাম ধরে খোঁজা যায়।"
+  ],
+  [
+   null,
+   "কয়েকটা container-এর app-এর সংজ্ঞা।"
+  ]
+ ],
+ "notes": [
+  "Debugging-এর প্রথম ধাপ `docker compose logs -f service`।",
+  "Image-এর ভেতরে কখনো secret রাখবে না; চালানোর সময় দাও।",
+  "Image-এর tag নির্দিষ্ট করো (`postgres:16`), `latest` না।"
+ ],
+ "checkpoints": {
+  "explain": [
+   "Image বনাম container বনাম VM",
+   "Layer caching",
+   "Container-দের মধ্যে localhost কেন কাজ করে না"
+  ],
+  "use": [
+   "Port mapping সহ build/run",
+   "Named volume",
+   "Healthcheck সহ Compose"
+  ],
+  "debug": [
+   "db-তে connection refused",
+   "ধীর rebuild",
+   "Port publish করা, তবু পৌঁছানো যাচ্ছে না"
+  ],
+  "build": [
+   "Postgres আর Redis সহ তোমার Django API-কে container-এ আনো"
+  ]
+ },
+ "tasks": [
+  {
+   "title": "Orders API-কে container-এ আনো",
+   "goal": "Django module-এর DRF project-টা প্যাকেট করো।",
+   "steps": [
+    "একটা Dockerfile আর .dockerignore লেখো।",
+    "web, db (volume + healthcheck) আর redis সহ compose.yaml লেখো।",
+    "`docker compose exec web python manage.py migrate` দিয়ে migration চালাও।",
+    "প্রমাণ করো `docker compose down` + `up`-এর পরেও data থাকে, আর `down -v` দিলে মুছে যায়।"
+   ]
+  },
+  {
+   "title": "Image-এর ওজন কমাও",
+   "goal": "একটা image মাপো আর ছোট করো।",
+   "steps": [
+    "`python:3.12` দিয়ে build করে `docker images`-এ size লিখে রাখো।",
+    "`-slim`-এ যাও, .dockerignore যোগ করো, আবার build করে মেলাও।",
+    "Multi-stage build করে দেখো, যেখানে build tool শুধু প্রথম stage-এ install হয়।"
+   ]
+  }
+ ],
+ "lessons": {
+  "docker-images-containers": {
+   "title": "Container আর image",
+   "summary": "Container কী, VM থেকে কীভাবে আলাদা, আর image ও container-এর সম্পর্ক।",
+   "simple": "**Container** হলো আলাদা করে রাখা একটা process, যার নিজের filesystem, network আর সীমা আছে, কিন্তু host-এর kernel ভাগ করে ব্যবহার করে। **Image** হলো সেই read-only template যা থেকে container চালু হয়। Docker image বানায় আর container চালায়।",
+   "technical": "**Image**: read-only **layer**-এর স্তূপ (প্রতিটি আসে Dockerfile-এর একটা instruction থেকে) আর metadata (default command, env, exposed port)। Image চেনা যায় `name:tag` (`python:3.12-slim`) আর content digest দিয়ে। আসে Docker Hub বা GHCR-এর মতো registry থেকে।\n\n**Container**: image-এর চলমান (বা থামা) একটা instance, যার উপরে লেখার মতো পাতলা একটা layer থাকে। Container মুছলে সেই layer-ও যায়। তাই data-র জন্য volume লাগে।\n\n**Container বনাম VM**: VM পুরো hardware নকল করে আর একটা গোটা guest OS চালু করে (ভারী, মিনিট লাগে, কয়েক GB)। Container process আলাদা করতে Linux kernel-এর সুবিধা নেয়: **namespace** (process, network, mount আলাদা করে দেখা) আর **cgroup** (CPU/memory-র সীমা)। চালু হয় milliseconds-এ, আর image কয়েক দশ MB-ও হতে পারে। macOS/Windows-এ kernel-এর জন্য Docker ছোট একটা Linux VM চালায়।\n\nBackend engineer-এর কী লাভ: একই image তোমার laptop, CI আর production-এ চলে, \"আমার machine-এ তো চলে\" বলার দিন শেষ। Dependency (Python version, system lib) ভেতরেই থাকে।\n\nCommand: `docker pull`, `docker images`, `docker run`, `docker ps -a`, `docker logs`, `docker exec -it <c> sh`, `docker stop`, `docker rm`, `docker rmi`।",
+   "analogy": "Image হলো class; container হলো তার থেকে বানানো object। অথবা: image হলো প্যাকেটে থাকা frozen খাবার, container হলো সেটা গরম করে প্লেটে দেওয়া। একই প্যাকেটের খাবার যতবার ইচ্ছা গরম করা যায়।",
+   "example": {
+    "explain": "`--rm` শেষ হলেই container মুছে দেয়। `-d` background-এ চালায়। চলমান container-এর ভেতরে দেখতে `exec`।"
+   },
+   "terms": [
+    [
+     null,
+     "Container-এর জন্য read-only, স্তরে গড়া template।"
+    ],
+    [
+     null,
+     "Image-এর চলমান instance, লেখার মতো একটা layer সহ।"
+    ],
+    [
+     null,
+     "Build-এর এক ধাপে filesystem-এ যা বদলায়; cache হয়, ভাগ করা যায়।"
+    ],
+    [
+     null,
+     "Kernel-এর আলাদা রাখা আর resource সীমিত করার ব্যবস্থা।"
+    ],
+    [
+     null,
+     "যে server image রাখে, যেমন Docker Hub।"
+    ]
+   ],
+   "remember": [
+    "Image = template, container = চলমান instance।",
+    "Container host-এর kernel ভাগ করে; VM করে না।",
+    "Container মুছলে তার filesystem-এর পরিবর্তনও যায়।"
+   ],
+   "mistakes": [
+    "Container-এর writable layer-এ database-এর data রাখা।",
+    "Production-এ `:latest` tag (কখন কী আসবে ঠিক নেই)।",
+    "Container-কে VM ভেবে SSH দিয়ে ঢুকে ঠিক করা।"
+   ],
+   "interview": [
+    "Container আর virtual machine কীভাবে আলাদা?",
+    "Container মুছলে তার ভেতরে লেখা file-এর কী হয়?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: একটা nginx container চালানো, log দেখা, ভেতরে shell খোলা?",
+    "বোঝাতে পারবে: container VM-এর চেয়ে এত দ্রুত চালু হয় কেন।"
+   ]
+  },
+  "docker-dockerfile": {
+   "title": "Dockerfile, build, run আর port",
+   "summary": "Python service-এর Dockerfile লেখা, দক্ষভাবে build করা আর port খোলা।",
+   "simple": "**Dockerfile** হলো image বানানোর রেসিপি। `docker build` তা থেকে image বানায়; `docker run -p` container চালায় আর host-এর একটা port container-এর port-এর সঙ্গে জোড়ে।",
+   "technical": "প্রধান instruction:\n- `FROM python:3.12-slim` হলো base image। `WORKDIR /app` কাজের directory ঠিক করে।\n- `COPY` file image-এ আনে; `RUN` build-এর সময় command চালায় (package install)।\n- `ENV` environment variable দেয়; `ARG` শুধু build-এর সময়ের variable দেয়।\n- `EXPOSE 8000` port-টা লিখে রাখে (খুলে দেয় না)।\n- `CMD` হলো default command (বদলানো যায়); `ENTRYPOINT` হলো স্থির executable। Exec form লেখো `CMD [\"gunicorn\", \"...\"]`, যাতে signal তোমার process পর্যন্ত পৌঁছায়।\n- root হিসেবে না চালাতে `USER app`।\n\n**Layer caching**: প্রতিটি instruction একটা cache করা layer; একটা layer বদলালে তার পরের সব আবার build হয়। তাই source code copy করার **আগে** `requirements.txt` copy করে dependency install করো। তাহলে code বদলালে package আবার install হয় না। `.dockerignore` দাও (`.git`, `.venv`, `__pycache__`, `.env`), যাতে build context ছোট থাকে আর secret না ঢোকে।\n\n**Multi-stage build** এক stage-এ compile করে শুধু ফলাফলটা ছোট শেষ stage-এ copy করে।\n\n**Port**: `-p 8000:8000` মানে host:container। Container-এর ভেতরে server-কে `0.0.0.0`-তে bind করতে হবে, `127.0.0.1`-এ না। Container-এর ভেতরের loopback বাইরে থেকে পৌঁছানো যায় না।",
+   "analogy": "Dockerfile হলো উপর থেকে নিচে পড়া রেসিপি কার্ড। Layer caching হলো এমন রাঁধুনি যে গতকালের তৈরি stock রেখে দিয়েছে; ধাপ ২ বদলালে তার পরের সবকিছু আবার করতে হয়।",
+   "example": {
+    "explain": "Code copy করার আগেই dependency install হয়, তাই code বদলালে কয়েক সেকেন্ডেই rebuild হয়। App চলে non-root user হিসেবে আর 0.0.0.0-তে bind করে, তাই খোলা port কাজ করে।"
+   },
+   "terms": [
+    [
+     null,
+     "Base image, build-এর ধাপ, file যোগ, default command।"
+    ],
+    [
+     null,
+     "Builder-এ পাঠানো file; .dockerignore দিয়ে কমানো হয়।"
+    ],
+    [
+     null,
+     "না বদলানো ধাপগুলো আবার ব্যবহার করা।"
+    ],
+    [
+     null,
+     "কয়েকটা FROM stage; শেষটায় শুধু দরকারি জিনিস copy করা।"
+    ],
+    [
+     null,
+     "Container-এর port host-এ খুলে দেওয়া।"
+    ]
+   ],
+   "remember": [
+    "Dependency আগে, source code শেষে।",
+    "Container-এর ভেতরে 0.0.0.0-তে bind করো।",
+    "Non-root হিসেবে চালাও; .dockerignore দাও।"
+   ],
+   "mistakes": [
+    "`pip install`-এর আগে `COPY . .`, ফলে code একটু বদলালেই সব আবার install হয়।",
+    "Server 127.0.0.1-এ শুনছে → host থেকে 'connection refused'।",
+    "Image-এর ভেতরে `.env`-এর secret ঢুকিয়ে ফেলা।"
+   ],
+   "interview": [
+    "Dockerfile-এ instruction-এর ক্রম কেন ভেবে দিতে হয়?",
+    "CMD আর ENTRYPOINT-এর পার্থক্য কী?"
+   ],
+   "practice": [
+    "বানাতে পারবে: Django app-এর এমন Dockerfile যা code বদলালে কয়েক সেকেন্ডে rebuild হয়?",
+    "Debug করতে পারবে: container চলছে কিন্তু `curl localhost:8000` refused।"
+   ]
+  },
+  "docker-volumes-networks": {
+   "title": "Volume, network আর environment variable",
+   "summary": "Data টিকিয়ে রাখা, container-দের কথা বলানো, আর বাইরে থেকে configure করা।",
+   "simple": "**Volume** data-কে container-এর জীবনকালের বাইরে রাখে। **Network** দিয়ে container-রা নাম ধরে একে অন্যের কাছে পৌঁছায়। **Environment variable** দিয়ে image আবার না বানিয়েই container configure করা যায়।",
+   "technical": "Storage:\n- **Named volume** `-v pgdata:/var/lib/postgresql/data`: Docker নিজে সামলায়, container মুছলেও থাকে। Database-এর জন্য এটা।\n- **Bind mount** `-v $(pwd):/app`: host-এর directory জুড়ে দেয়; development-এ code বদলালেই চলতে দেখার জন্য দারুণ।\n- `tmpfs`: memory-তে, সাময়িক data-র জন্য।\n\nNetwork:\n- Default bridge network container-কে IP দেয়, কিন্তু **নাম ধরে খোঁজা যায় না**।\n- **নিজের বানানো bridge network**-এ (`docker network create appnet`) Docker-এর ভেতরের DNS দিয়ে container-রা **container/service-এর নাম ধরে** একে অন্যকে পায়: app `postgres:5432`-তে connect করে, `localhost`-এ না।\n- Container-এর ভেতরে `localhost` মানে সেই container নিজেই। Networking নিয়ে সবচেয়ে বেশি ভুল হয় এখানেই।\n- Port খোলা (`-p`) লাগে শুধু host বা বাইরে থেকে ঢুকতে; একই network-এর container-দের মধ্যে লাগে না।\n\nEnvironment variable: `-e DEBUG=0`, `--env-file .env`। একই image আলাদা config দিয়ে dev, staging আর prod-এ চলে (12-factor app)। env var হিসেবে দেওয়া secret `docker inspect` দিয়ে দেখা যায়; production-এ তাই প্রায়ই secret manager বা file হিসেবে mount করা Docker/Kubernetes secret ব্যবহার হয়।",
+   "analogy": "Volume হলো বাসা থেকে আলাদা ভাড়া নেওয়া গুদাম: বাসা ছেড়ে দিলেও (container মুছলেও) তোমার বাক্সগুলো থাকে। নিজের বানানো network হলো অফিসের intranet, যেখানে ফোন নম্বরের বদলে নাম ধরে সহকর্মীকে ডাকা যায়।",
+   "example": {
+    "explain": "কোনো port না খুলেই client একই network-এ `db` নাম ধরে database-এ পৌঁছেছে। Container আবার বানালেও data থেকে গেছে।"
+   },
+   "terms": [
+    [
+     null,
+     "Docker-এর সামলানো স্থায়ী storage।"
+    ],
+    [
+     null,
+     "Container-এ জুড়ে দেওয়া host-এর directory।"
+    ],
+    [
+     null,
+     "Container-এর নাম দিয়ে DNS চলে এমন bridge network।"
+    ],
+    [
+     null,
+     "Configuration code-এ না, environment-এ।"
+    ]
+   ],
+   "remember": [
+    "Database-এর named volume লাগবেই।",
+    "এক network-এর container নাম ধরে কথা বলে; `localhost` মানে 'এই container'।",
+    "Image একই, একেক জায়গায় env আলাদা।"
+   ],
+   "mistakes": [
+    "Container-এর ভেতরে app-এর config `DB_HOST=localhost`।",
+    "Database-এর port পুরো internet-এ খুলে দেওয়া।",
+    "কী মুছবে না দেখে `docker volume prune`।"
+   ],
+   "interview": [
+    "Volume আর bind mount: কখন কোনটা?",
+    "Django container কেন localhost-এ Postgres পায় না?"
+   ],
+   "practice": [
+    "বানাতে পারবে: নিজের network আর স্থায়ী volume সহ app + database container?",
+    "Debug করতে পারবে: app থেকে db-তে `could not connect to server: Connection refused`।"
+   ]
+  },
+  "docker-compose": {
+   "title": "Docker Compose: Django + PostgreSQL + Redis",
+   "summary": "কয়েকটা container-এর app এক file-এ লেখা আর এক command-এ চালানো।",
+   "simple": "**Docker Compose** কয়েকটা container (service), তাদের network, volume আর environment একটা `compose.yaml` file-এ লিখে রাখে। `docker compose up` পুরো stack চালু করে।",
+   "technical": "Compose project-এর জন্য নিজে থেকেই আলাদা network বানায়, তাই প্রতিটি service অন্যদের **service-এর নাম ধরে** পায় (`db`, `redis`)।\n\nগুরুত্বপূর্ণ key:\n- `build: .` বা `image: postgres:16`\n- `ports: [\"8000:8000\"]` (শুধু host থেকে যেসব service লাগবে)\n- `environment:` / `env_file: .env`\n- `volumes:` data-র জন্য named volume, dev-এর code-এর জন্য bind mount\n- `depends_on:` সঙ্গে `condition: service_healthy` + একটা `healthcheck`। শুধু `depends_on` দিলে container **চালু** হওয়া পর্যন্তই অপেক্ষা করে, Postgres connection নেওয়ার জন্য তৈরি কি না দেখে না।\n- `command:` image-এর CMD-র বদলে অন্য কিছু চালায়\n\nCommand: `docker compose up -d --build`, `docker compose ps`, `docker compose logs -f web`, `docker compose exec web python manage.py migrate`, `docker compose down` (volume থাকে) বনাম `docker compose down -v` (volume মোছে = তোমার DB-র data মোছে)।\n\nপরিচিত stack: `web` (Django/gunicorn), `db` (PostgreSQL), `redis` (cache, Celery broker, DRF throttling-এর হিসাব), `worker` (Celery, একই image, আলাদা command)।",
+   "analogy": "Compose হলো band-এর মঞ্চ-পরিকল্পনা: কে বাজাবে (service), কোথায় plug দেবে (port), কী দেখে বাজাবে (env), শো শুরুর আগে কাকে tune হতে হবে (healthcheck), আর সবাইকে একসঙ্গে শুরু করানোর একটা ইশারা।",
+   "example": {
+    "explain": "Django Postgres পায় `db` host-এ আর Redis পায় `redis://redis:6379`-তে। Port খোলে শুধু web। Healthcheck থাকায় Postgres connection না নেওয়া পর্যন্ত web অপেক্ষা করে।"
+   },
+   "terms": [
+    [
+     null,
+     "Compose-এ একটা container-এর সংজ্ঞা।"
+    ],
+    [
+     null,
+     "এমন চালুর ক্রম যা তৈরি হওয়া পর্যন্ত অপেক্ষা করে।"
+    ],
+    [
+     null,
+     "Stack থামায় আর named volume মুছে দেয়।"
+    ],
+    [
+     null,
+     "Compose-এর বানানো network, যাতে service-রা নাম ধরে একে অন্যকে পায়।"
+    ]
+   ],
+   "remember": [
+    "Compose network-এ service কথা বলে নাম ধরে।",
+    "শুধু `depends_on` তৈরি হওয়া পর্যন্ত অপেক্ষা করে না।",
+    "`down -v` তোমার database-এর volume মুছে দেয়।"
+   ],
+   "mistakes": [
+    "web service-এ `POSTGRES_HOST=localhost`।",
+    "Deploy/চালুর সময় না করে image build-এর মধ্যে migration চালানো।",
+    "Production-এ db আর redis-এর port সবার জন্য খুলে দেওয়া।"
+   ],
+   "interview": [
+    "Networking-এ Compose তোমার হয়ে কী করে দেয়?",
+    "db service-এ healthcheck কেন দেবে?"
+   ],
+   "practice": [
+    "বানাতে পারবে: Compose দিয়ে Django + Postgres + Redis + Celery worker?",
+    "Debug করতে পারবে: DB তৈরি না থাকায় web চালুতেই crash করছে।"
+   ]
+  }
+ }
+}

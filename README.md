@@ -151,7 +151,8 @@ js/
   auth.js             Google, email/password, local mode, offline-cached session
   db.js               local-first IndexedDB store + outbox
   sync.js             Firestore sync engine + merge strategies
-  content.js          loads /data JSON, lookups
+  content.js          loads /data JSON, lookups, applies the study language
+  i18n.js             study language (English / Bangla) and its labels
   progress.js         derived stats: XP, levels, streaks, topics, weak areas
   quiz.js             quiz sessions, attempt saving, spaced review (Leitner)
   exam.js             exam building, checkpointing, submission
@@ -165,7 +166,9 @@ data/
   modules/<id>.json   module + its lessons
   questions/<id>.json MCQs for a module
   logic.json  coding.json  exams.json  achievements.json
+  bn/                 Bangla text for the files above (same names, text only)
 tools/build_sw.py     regenerates the precache list in sw.js
+tools/check_bn.py     checks that data/bn covers and matches the English content
 ```
 
 ### Offline-first data flow
@@ -230,6 +233,12 @@ There's no server of your own, so client code can't be made tamper-proof. The de
 **New track (B–E):** set its `status` to `"active"`, list its modules in `tracks.json`, and pass the track id to `loadContent()`.
 
 **Logic problems** (`data/logic.json`) use the MCQ shape plus `title` and `category`. **Coding challenges** (`data/coding.json`) have `statement`, `examples`, `expected`, `hints`, `tests`, `starter`, `solution` and `explanation`.
+
+**Bangla text:** the EN / বাংলা button in the top bar switches lessons, questions, labs and exam descriptions. English in `data/` is the source. `data/bn/` holds the same structure, keyed by id, with only the translated text; code, commands, ids and `topic`/`category` stay in the English files. Anything missing in Bangla shows in English. For each new lesson or question, add its Bangla entry too, then check:
+
+```bash
+python3 tools/check_bn.py
+```
 
 After adding files, run `python3 tools/build_sw.py` and bump `VERSION` in `sw.js`.
 

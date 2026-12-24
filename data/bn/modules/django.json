@@ -1,0 +1,375 @@
+{
+ "tagline": "Python-এর সবচেয়ে পূর্ণাঙ্গ web framework দিয়ে production মানের REST API বানাও।",
+ "overview": "Django তোমাকে দেয় ORM, migration, authentication, একটা admin site আর নিরাপত্তার কথা ভেবে বানানো request pipeline। Django REST Framework তার উপরে যোগ করে serializer, API view, permission, pagination, throttling আর token auth। দুটো মিলে অনেক Python backend-এর মেরুদণ্ড।\n\nএখানে তুমি framework-এর ভেতর দিয়ে একটা request-এর পথ দেখবে, data model করবে আর N+1-এর ফাঁদ এড়াবে, endpoint নিরাপদ করবে, আর শেষে প্রতিটি API-র যেসব production feature লাগে সেগুলো শিখবে।",
+ "objectives": [
+  "Request lifecycle, middleware আর URL routing বোঝানো।",
+  "Data model করা, migration সামলানো আর দক্ষ ORM query লেখা।",
+  "Authentication আর object-level authorization বানানো।",
+  "Serializer দিয়ে input যাচাই করা আর output সাজানো।",
+  "APIView, generics আর ViewSet-এর মধ্যে বেছে নেওয়া; router জোড়া।",
+  "Pagination, filtering, throttling, JWT, test আর OpenAPI docs যোগ করা।"
+ ],
+ "concepts": [
+  [
+   null,
+   "Django-র Model-Template-View pattern।"
+  ],
+  [
+   null,
+   "যে Python API SQL তৈরি করে।"
+  ],
+  [
+   null,
+   "DRF-এ যাচাই + রূপান্তরের স্তর।"
+  ],
+  [
+   null,
+   "একটা class-এ জড়ো করা CRUD action।"
+  ],
+  [
+   null,
+   "Stateless auth-এর জন্য signed bearer token।"
+  ]
+ ],
+ "notes": [
+  "প্রথম দিন থেকেই custom user model ব্যবহার করো।",
+  "প্রতিটি private endpoint-কে request করা user ধরে filter করতেই হবে।",
+  "Query-র সংখ্যার দিকে নজর রাখো; Django-তে performance bug-এর মধ্যে N+1 সবচেয়ে বেশি দেখা যায়।"
+ ],
+ "checkpoints": {
+  "explain": [
+   "Request lifecycle",
+   "select_related বনাম prefetch_related",
+   "JWT auth কীভাবে কাজ করে"
+  ],
+  "use": [
+   null,
+   "Serializer validation",
+   null
+  ],
+  "debug": [
+   "N+1 query",
+   "JWT-তে 401 error",
+   "এক user অন্যের data দেখতে পাচ্ছে"
+  ],
+  "build": [
+   "Auth, pagination, filtering, test আর docs সহ একটা Todo বা Orders API"
+  ]
+ },
+ "tasks": [
+  {
+   "title": "Orders API",
+   "goal": "ছোট কিন্তু পূর্ণাঙ্গ একটা DRF service বানাও।",
+   "steps": [
+    "Custom User আর একটা `orders` app সহ project বানাও।",
+    "Order আর OrderItem model করো; migration চালাও।",
+    "JWT auth সহ, শুধু নিজের data দেখায় এমন ModelViewSet যোগ করো।",
+    "Pagination, একটা status filter আর drf-spectacular দিয়ে OpenAPI page যোগ করো।",
+    "Test লেখো: create, শুধু নিজেরগুলো list, অন্যদেরটায় 404, ভুল total-এ 400।"
+   ]
+  },
+  {
+   "title": "Query-র বাজেট",
+   "goal": "N+1 মাপো আর ঠিক করো।",
+   "steps": [
+    "২০ জন customer-এর মধ্যে ২০০টা order বানাও।",
+    "`assertNumQueries` দিয়ে list endpoint মাপো।",
+    "Query-র সংখ্যা স্থির না হওয়া পর্যন্ত select_related/prefetch_related যোগ করো।"
+   ]
+  }
+ ],
+ "lessons": {
+  "django-architecture": {
+   "title": "Django-র গঠন: project, app, URL আর view",
+   "summary": "Django-র ভেতর দিয়ে request কীভাবে যায়, আর project ও app কীভাবে সাজানো থাকে।",
+   "simple": "Django হলো \"সবকিছু সঙ্গে দেওয়া\" Python web framework। **Project** হলো তোমার পুরো site (setting, মূল URL)। **App** হলো তার ভেতরের একেকটা নির্দিষ্ট অংশ (users, orders)। **URL** দেখে request একটা **view**-তে যায়, আর view response ফেরত দেয়।",
+   "technical": "Django চলে **MTV** ধরে: **Model** (data, ORM), **Template** (দেখানোর অংশ), **View** (request সামলানোর logic)। MVC-তে যেটা controller, এখানে \"view\" সেই কাজ করে।\n\nRequest lifecycle:\n1. WSGI/ASGI server (gunicorn/uvicorn) request-টা Django-কে দেয়।\n2. **Middleware** পরপর চলে (security, session, CSRF, auth)। প্রতিটি request বদলাতে পারে বা সেখানেই থামিয়ে দিতে পারে।\n3. **URL resolver** path-টা `urlpatterns`-এর সঙ্গে মেলায় (`path(\"orders/<int:pk>/\", views.order_detail)`)।\n4. **View** চলে: request পড়ে, model ব্যবহার করে, একটা `HttpResponse` ফেরত দেয় (template দিয়ে HTML, বা JSON)।\n5. Response-এর উপর middleware আবার উল্টো ক্রমে চলে।\n\nCommand: `django-admin startproject config .`, `python manage.py startapp orders`, app-টা `INSTALLED_APPS`-এ যোগ করো, `python manage.py runserver`। প্রতিটি app-এ থাকে `models.py`, `views.py`, `urls.py` (তুমি বানাবে), `admin.py`, `tests.py`, `migrations/`।\n\n**Template** (মূল কথা): `render(request, \"orders/list.html\", {\"orders\": qs})`; template-এ ব্যবহার হয় `{{ order.total }}` আর `{% for %}`। XSS ঠেকাতে মানগুলো নিজে থেকেই escape হয়। শুধু API-র backend হলে বেশিরভাগ সময় তুমি DRF দিয়ে JSON ফেরত দেবে।",
+   "analogy": "Project হলো shopping mall, app হলো একেকটা দোকান, URL হলো mall-এর নির্দেশিকা যা দেখে লোকে ঠিক দোকানে যায়, আর middleware হলো ঢোকা আর বের হওয়ার গেটের security।",
+   "example": {
+    "explain": "`/orders/7/` মূল URLconf-এ মেলে, সেখান থেকে app-এর URLconf-এ যায়, আর converter view-কে `pk=7` দেয়। `customer=request.user` দিয়ে filter করায় অন্যের order পড়া যায় না।"
+   },
+   "terms": [
+    [
+     null,
+     "পুরো site-এর configuration বনাম আবার ব্যবহার করা যায় এমন একটা feature।"
+    ],
+    [
+     null,
+     "Model–Template–View, Django-র নিজস্ব MVC।"
+    ],
+    [
+     null,
+     "প্রতিটি request/response-এর আগে-পরে চলা hook।"
+    ],
+    [
+     null,
+     "`path()` pattern-এর তালিকা, যা URL-কে view-এর সঙ্গে মেলায়।"
+    ]
+   ],
+   "remember": [
+    "Request → middleware → URL resolver → view → response।",
+    "Feature-গুলো app-এ ভাগ করো; INSTALLED_APPS-এ যোগ করো।",
+    "Data private হলে object খোঁজার সময় সবসময় request করা user ধরে খোঁজো।"
+   ],
+   "mistakes": [
+    "App-টা INSTALLED_APPS-এ যোগ করতে ভুলে যাওয়া (model/migration খুঁজে পায় না)।",
+    "Template-এর ভেতরে business logic লেখা।",
+    "মালিকানা যাচাই ছাড়া `Order.objects.get(pk=pk)` (IDOR vulnerability)।"
+   ],
+   "interview": [
+    "Django একটা request পেলে কী কী ঘটে, ধাপে ধাপে বলো।",
+    "Middleware কী কাজে লাগে?"
+   ],
+   "practice": [
+    "বানাতে পারবে: একটা app আর একটা JSON endpoint সহ project?",
+    "Debug করতে পারবে: যে URL নিশ্চিত define করেছো তাতে 404 (include, শেষের slash)।"
+   ]
+  },
+  "django-models-orm": {
+   "title": "Model, migration আর ORM",
+   "summary": "Python-এ table বানানো, migration দিয়ে schema বদলানো, আর দক্ষভাবে query করা।",
+   "simple": "**Model** হলো একটা Python class যা database-এর একটা table-এর সঙ্গে মেলে। **Migration** হলো version করা file, যা database-এর schema-কে তোমার model-এর সঙ্গে মিলিয়ে আনে। **ORM** দিয়ে raw SQL-এর বদলে Python-এ query করা যায়।",
+   "technical": "```python\nclass Customer(models.Model):\n    email = models.EmailField(unique=True)\n    created_at = models.DateTimeField(auto_now_add=True)\n\nclass Order(models.Model):\n    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name=\"orders\")\n    total = models.DecimalField(max_digits=10, decimal_places=2)\n    status = models.CharField(max_length=20, choices=[(\"new\", \"New\"), (\"paid\", \"Paid\")], default=\"new\")\n    class Meta:\n        indexes = [models.Index(fields=[\"status\", \"created_at\"])]\n```\n`makemigrations` model-এর পরিবর্তন থেকে migration file লেখে; `migrate` সেগুলো প্রয়োগ করে। Migration Git-এ commit করো; এগুলো code-এরই অংশ।\n\n**QuerySet** হলো **lazy**: `Order.objects.filter(status=\"paid\").order_by(\"-id\")` লিখলেই SQL চলে না। চলে যখন তুমি তার উপর loop চালাও, slice করো, `len()` বা `list()` দাও। পরপর জুড়ে query আরও নির্দিষ্ট করা যায়। কাজের জিনিস: `get()` (ঠিক একটা, না হলে error), `exclude`, `values`, `exists()`, `count()`, `annotate(Sum(\"total\"))`, `Q(a) | Q(b)`, `F(\"stock\") - 1` (DB-র ভেতরেই atomic update)।\n\n**N+1 সমস্যা**: order-গুলোর উপর loop চালিয়ে `order.customer.email` পড়লে প্রতিটি order-এর জন্য একটা করে query চলে। সমাধান `select_related(\"customer\")` (SQL JOIN, ForeignKey/OneToOne-এর জন্য) বা `prefetch_related(\"items\")` (দ্বিতীয় একটা query, উল্টো FK/ManyToMany-র জন্য)। `print(qs.query)` বা django-debug-toolbar দিয়ে দেখো।\n\nটাকার জন্য `DecimalField` ব্যবহার করো, `on_delete` ভেবে-চিন্তে দাও (`CASCADE` child-গুলোও মুছে দেয়, `PROTECT` মুছতে দেয় না), আর কয়েক ধাপের লেখার কাজে `transaction.atomic()` দাও।",
+   "analogy": "Model হলো বাড়ির নকশা, migration হলো একের পর এক সংস্কারের কাজের আদেশ, আর ORM হলো অনুবাদক, যে তোমার Python বাক্যকে SQL-এ বদলে দেয়।",
+   "example": {
+    "explain": "select_related ৫১টা query-কে ১টায় নামিয়ে আনে। annotate যোগফলের কাজটা SQL-এ পাঠায়, তাই ফেরত আসে মাত্র ১০টা row।"
+   },
+   "terms": [
+    [
+     null,
+     "Model থেকে তৈরি, version করা schema পরিবর্তন।"
+    ],
+    [
+     null,
+     "Lazy database query, যা পরপর জোড়া যায়।"
+    ],
+    [
+     null,
+     "সম্পর্কিত data আনতে প্রতি row-তে একটা করে query।"
+    ],
+    [
+     null,
+     "সম্পর্কিত data আনা: JOIN দিয়ে বনাম আলাদা query দিয়ে।"
+    ],
+    [
+     null,
+     "Database-এর ভেতরেই একটা column-এর মান ব্যবহার করা।"
+    ]
+   ],
+   "remember": [
+    "makemigrations → দেখে নাও → migrate → commit।",
+    "QuerySet lazy; কখন চলছে খেয়াল রাখো।",
+    "FK হলে select_related, অনেকগুলো হলে prefetch_related।"
+   ],
+   "mistakes": [
+    "List endpoint-এ N+1 query।",
+    "নতুন migration না বানিয়ে আগেই প্রয়োগ হওয়াটা edit করা।",
+    "টাকার জন্য FloatField।"
+   ],
+   "interview": [
+    "N+1 সমস্যা কী, Django-তে কীভাবে ঠিক করবে?",
+    "QuerySet কেন lazy, আর তাতে কী আসে যায়?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: `assertNumQueries` দিয়ে একটা view-এর query গোনা?",
+    "বানাতে পারবে: ঠিকঠাক on_delete সহ Customer/Order/OrderItem model?"
+   ]
+  },
+  "django-auth-permissions": {
+   "title": "Authentication ও permission",
+   "summary": "User কে তা জানা, আর সে কী করতে পারবে তা ঠিক করা।",
+   "simple": "**Authentication** উত্তর দেয় \"তুমি কে?\" (login, session, token)। **Authorization/permission** উত্তর দেয় \"তোমার কি এটা করার অনুমতি আছে?\" Django-তে দুটোই আছে।",
+   "technical": "`django.contrib.auth` দেয় `User` model, password hashing (default-এ PBKDF2; password কখনো সরাসরি লেখা থাকে না), login/logout, আর group/permission। Project শুরু করো **custom user model** দিয়ে (`AUTH_USER_MODEL = \"users.User\"`, `AbstractUser` থেকে বানানো)। পরে বদলানো খুব কষ্টের।\n\nSession auth (সাধারণ website): login-এর পরে Django একটা session id cookie-তে রাখে; `AuthenticationMiddleware` `request.user` ঠিক করে দেয় (login না থাকলে `AnonymousUser`)। `@login_required` function view রক্ষা করে; `LoginRequiredMixin` রক্ষা করে class view।\n\nPermission: প্রতিটি model-এর add/change/delete/view permission থাকে; `user.has_perm(\"orders.change_order\")`। Group কয়েকটা permission একসঙ্গে রাখে। **Object-level** নিয়ম (\"শুধু owner এই order edit করতে পারবে\") তোমাকে code-এ লিখতে হয়, যেমন owner ধরে queryset filter করে বা DRF permission class দিয়ে।\n\nসহজ নিয়ম: ঢোকার মুখেই authenticate করো, প্রতিটি object-এ যাওয়ার সময় authorize করো, default-এ মানা রাখো, আর জিনিসটা যে আছে তা জানলেও তথ্য ফাঁস হয় এমন ক্ষেত্রে 403-এর বদলে 404 দাও।",
+   "analogy": "Authentication হলো অফিসের গেটে ID দেখানো। Authorization হলো তোমার badge দিয়ে server room-এর দরজা খোলে কি না। বিল্ডিং-এ ঢুকেছো মানেই সব রুমে ঢুকতে পারবে, তা না।",
+   "example": {
+    "explain": "প্রথম দিন থেকেই custom user model; authentication সামলায় `login_required`; authorization সামলায় মালিকানা ধরে filter আর model permission।"
+   },
+   "terms": [
+    [
+     null,
+     "পরিচয় যাচাই করা।"
+    ],
+    [
+     null,
+     "কোন কাজের অনুমতি আছে তা দেখা।"
+    ],
+    [
+     null,
+     "তোমার user model কোনটা তা জানানোর setting।"
+    ],
+    [
+     null,
+     "Password একমুখী, salt দেওয়া উপায়ে রাখা।"
+    ],
+    [
+     null,
+     "নির্দিষ্ট একটা record-এর নিয়ম, যেমন মালিকানা।"
+    ]
+   ],
+   "remember": [
+    "AuthN = কে; AuthZ = সে কী করতে পারবে।",
+    "শুরু থেকেই custom user model ব্যবহার করো।",
+    "প্রতিটি object-এ যাওয়ার সময় মালিকানা দেখো।"
+   ],
+   "mistakes": [
+    "Password সরাসরি রাখা বা log-এ লেখা।",
+    "শুধু frontend-এ permission দেখা।",
+    "Project-এর মাঝখানে custom user model-এ যাওয়া।"
+   ],
+   "interview": [
+    "উদাহরণ দিয়ে authentication বনাম authorization বোঝাও।",
+    "Django কীভাবে password রাখে?"
+   ],
+   "practice": [
+    "বানাতে পারবে: এমন endpoint যেখানে user শুধু নিজের record দেখে?",
+    "Debug করতে পারবে: login-এর পরেও `request.user` AnonymousUser (middleware-এর ক্রম, cookie domain)।"
+   ]
+  },
+  "django-drf-serializers": {
+   "title": "DRF serializer",
+   "summary": "Model-কে JSON-এ বদলানো আর আসা data যাচাই করা।",
+   "simple": "Django REST Framework (DRF) হলো Django দিয়ে API বানানোর প্রচলিত toolkit। **Serializer** model instance-কে JSON-এর উপযোগী data বানায়, আর আসা JSON-কে যাচাই করা Python data বানায়।",
+   "technical": "```python\nclass OrderSerializer(serializers.ModelSerializer):\n    customer_email = serializers.EmailField(source=\"customer.email\", read_only=True)\n    class Meta:\n        model = Order\n        fields = [\"id\", \"customer_email\", \"total\", \"status\", \"created_at\"]\n        read_only_fields = [\"id\", \"status\", \"created_at\"]\n\n    def validate_total(self, value):\n        if value <= 0:\n            raise serializers.ValidationError(\"Total must be positive.\")\n        return value\n```\n- **Output**: `OrderSerializer(order).data` বা `OrderSerializer(qs, many=True).data`।\n- **Input**: `s = OrderSerializer(data=request.data)`, `s.is_valid(raise_exception=True)` (ভুল হলে field-এর error সহ 400 দেয়), তারপর `s.save(customer=request.user)` `create()` বা `update()` call করে।\n- যাচাইয়ের ক্রম: field-এর type → `validate_<field>` → কয়েকটা field মিলিয়ে নিয়মের জন্য `validate(self, attrs)`।\n\nসবসময় `fields` নাম ধরে ধরে লেখো। `fields = \"__all__\"` দিলে ভেতরের column ফাঁস হতে পারে, আর client এমন field-এ লিখতে পারে যেখানে তার লেখার কথা না। পড়া আর লেখার চেহারা আলাদা হলে আলাদা serializer রাখো। Nested serializer-এর সঙ্গে view-তে `select_related/prefetch_related` দিলে N+1 হয় না।",
+   "analogy": "Serializer হলো সীমান্তের customs: বের হওয়ার সময় model-কে নির্দিষ্ট মাপের parcel-এ (JSON) ভরে; ঢোকার সময় প্রতিটি parcel পরীক্ষা করে, নিয়ম না মিললে দেশে (database) ঢুকতে দেয় না।",
+   "example": {
+    "explain": "Client শুধু `total` পাঠাতে পারে; owner, status আর id ঠিক হয় server-এ। যাচাইয়ে ভুল পেলে গোছানো 400 response যায়।"
+   },
+   "terms": [
+    [
+     null,
+     "Python object আর সাধারণ data-র মধ্যে রূপান্তর ও যাচাই করে।"
+    ],
+    [
+     null,
+     "Model থেকে তৈরি serializer।"
+    ],
+    [
+     null,
+     "যাচাই চালায়, তারপর `errors` বা `validated_data` ভরে।"
+    ],
+    [
+     null,
+     "যে field output-এ দেখায় কিন্তু input-এ এলে ধরা হয় না।"
+    ]
+   ],
+   "remember": [
+    "`fields` নাম ধরে লেখো, public API-তে কখনো `__all__` না।",
+    "মালিকানা/status server-এ `save()`-এ ঠিক করো।",
+    "Field → validate_field → validate।"
+   ],
+   "mistakes": [
+    "Mass assignment: client-কে `is_staff` বা `owner` ঠিক করতে দেওয়া।",
+    "একই যাচাইয়ের logic প্রতিটি view-তে copy করা।",
+    "Prefetch ছাড়া nested serializer (N+1)।"
+   ],
+   "interview": [
+    "`is_valid()` কী করে, আর ব্যর্থ হলে কী হয়?",
+    "`fields = '__all__'` কেন ঝুঁকির?"
+   ],
+   "practice": [
+    "বানাতে পারবে: Order-এর জন্য পড়া আর লেখার আলাদা serializer?",
+    "Debug করতে পারবে: view-তে যে field তুমি ঠিক করো তাতে 'This field is required' (save-এ পাঠাও, read-only করো)।"
+   ]
+  },
+  "django-views-routers": {
+   "title": "APIView, GenericAPIView, ViewSet আর router",
+   "summary": "DRF-এর view-এর স্তরগুলো: সব নিজে লেখা থেকে প্রায় সব নিজে নিজে হওয়া।",
+   "simple": "DRF-এ কয়েক রকম view আছে। **APIView** পুরো নিয়ন্ত্রণ দেয়; **generic view** আর **ViewSet** সাধারণ CRUD-এর বারবার লেখা code কমায়; **router** ViewSet-এর URL বানিয়ে দেয়।",
+   "technical": "- **APIView**: `get`, `post` ইত্যাদি নিজে লেখো। DRF যোগ করে request parsing (`request.data`), content negotiation, authentication, permission আর throttling।\n- **GenericAPIView + mixins**: `queryset` আর `serializer_class` ঠিক করলেই `ListCreateAPIView`, `RetrieveUpdateDestroyAPIView` তৈরি পাওয়া যায়। `get_queryset()` (যেমন user ধরে filter) আর `perform_create()` (যেমন owner ঠিক করা) নিজের মতো লেখো।\n- **ViewSet / ModelViewSet**: list/create/retrieve/update/partial_update/destroy একটা class-এ রাখে। `@action(detail=True, methods=[\"post\"])` দিয়ে `/orders/7/cancel/`-এর মতো নিজের endpoint যোগ করা যায়।\n- **Router**: `router.register(\"orders\", OrderViewSet, basename=\"order\")` বানায় `/orders/` আর `/orders/{pk}/`।\n\nযতটুকু automation কাজে লাগে ঠিক ততটুকু নাও: সাধারণ CRUD resource-এ ModelViewSet, কয়েকটা কাজ লাগলে generic view, CRUD না এমন কাজে (যেমন \"checkout\") APIView।",
+   "analogy": "APIView হলো শুরু থেকে নিজে রান্না করা। Generic view হলো কাটা-বাছা উপকরণের প্যাকেট। ModelViewSet আর router হলো set menu অর্ডার করা: দ্রুত আর একই মানের, যতক্ষণ menu-র জিনিসেই তোমার চলে।",
+   "example": {
+    "explain": "ছয়টা CRUD endpoint আর সঙ্গে `/orders/{pk}/cancel/`। `get_queryset` user ধরে filter করায় list, retrieve, update আর delete একসঙ্গেই নিরাপদ হয়ে গেছে।"
+   },
+   "terms": [
+    [
+     null,
+     "DRF-এর মূল class, পুরো নিয়ন্ত্রণ হাতে।"
+    ],
+    [
+     null,
+     "queryset/serializer-এর সহায়ক আর pagination যোগ করে।"
+    ],
+    [
+     null,
+     "একটা class-এ সব CRUD action।"
+    ],
+    [
+     null,
+     "ViewSet-এর URL pattern নিজে নিজে বানায়।"
+    ],
+    [
+     null,
+     "ViewSet-এ নিজের বাড়তি route।"
+    ]
+   ],
+   "remember": [
+    "Private data-র জন্য `get_queryset()` user ধরে filter করো।",
+    "যেসব field server ঠিক করবে সেগুলো `perform_create`-এ দাও।",
+    "CRUD না এমন কাজে @action ব্যবহার করো।"
+   ],
+   "mistakes": [
+    "Private resource-এ `queryset = Order.objects.all()`।",
+    "কোনো পরিকল্পনা ছাড়া serializer, view আর model জুড়ে business logic ছড়িয়ে রাখা।",
+    "ModelViewSet-এ delete খোলা থেকে যাওয়া, যেখানে থাকার কথা না (নির্দিষ্ট mixin নাও)।"
+   ],
+   "interview": [
+    "ModelViewSet-এর বদলে APIView কখন নেবে?",
+    "Router কীভাবে URL বানায়?"
+   ],
+   "practice": [
+    "বানাতে পারবে: নিজের `@action` সহ একটা ModelViewSet?",
+    "Debug করতে পারবে: list endpoint-এ user একে অন্যের record দেখছে।"
+   ]
+  },
+  "django-api-features": {
+   "title": "Pagination, filtering, throttling, JWT, testing আর docs",
+   "summary": "প্রতিটি DRF API-র যেসব production feature লাগে।",
+   "simple": "সত্যিকারের API-তে বড় ফলাফল পাতায় ভাগ করতে হয়, filter করতে হয়, অতিরিক্ত ব্যবহার ঠেকাতে হয়, stateless client-কে token (প্রায়ই JWT) দিয়ে চিনতে হয়, আর test ও documentation থাকতে হয়।",
+   "technical": "**Pagination** (setting `DEFAULT_PAGINATION_CLASS`): `PageNumberPagination` (`?page=2`), `LimitOffsetPagination` (`?limit=20&offset=40`), `CursorPagination` (ক্রম স্থির থাকে, বড় বা সবসময় বদলানো table-এ দ্রুত, তবে ইচ্ছামতো পাতায় লাফ দেওয়া যায় না)।\n\n**Filtering**: `filterset_fields = [\"status\"]` সহ `django-filter`, সঙ্গে `SearchFilter` (`?search=`) আর `OrderingFilter` (`?ordering=-created_at`)। Filter হয় SQL-এ, তাই যে column ধরে filter করো তাতে index দাও।\n\n**Throttling**: `AnonRateThrottle`, `UserRateThrottle`, `ScopedRateThrottle`, সঙ্গে `\"100/hour\"`-এর মতো হার। সীমা পেরোলে **429 Too Many Requests** আসে। Throttle-এর হিসাব থাকে cache-এ (production-এ Redis ব্যবহার করো)।\n\n**JWT** (`djangorestframework-simplejwt` দিয়ে): client `/api/token/`-এ credential পাঠায়, অল্প সময়ের একটা **access** token আর বেশি সময়ের একটা **refresh** token পায়, আর `Authorization: Bearer <access>` পাঠায়। Server DB-তে session না খুঁজেই signature যাচাই করে। JWT **signed, কিন্তু encrypted না**। যে কেউ এর payload পড়তে পারে, তাই এতে কখনো গোপন কিছু রাখবে না। Access token-এর মেয়াদ কম রাখো; বাতিল করতে refresh token blacklist করো।\n\n**Testing**: `APITestCase` + `APIClient`: `self.client.force_authenticate(user)`, `self.client.post(url, data, format=\"json\")`, তারপর status code আর body মিলিয়ে দেখো। Permission (অন্য user যেন 404/403 পায়), validation (400) আর ঠিকঠাক চলার ঘটনা, সবই test করো।\n\n**Docs**: `drf-spectacular` তোমার view আর serializer থেকে OpenAPI schema আর Swagger/Redoc UI বানায়।",
+   "analogy": "Pagination হলো সব খাবার এক টেবিলে ঢেলে না দিয়ে tray-তে করে পরিবেশন করা। Throttling হলো দারোয়ান, যে ঠিক করে একজন কত ঘন ঘন ফিরে আসতে পারবে। JWT হলো সিল মারা হাতের band: কর্মীরা front desk-এ ফোন না করেই সিল আসল কি না দেখতে পারে।",
+   "example": {
+    "explain": "নিরাপদ default পুরো project-এর জন্য ঠিক করা হয়েছে (authenticated, paginated, throttled), আর test-টা সবচেয়ে জরুরি নিয়ম পাকা করেছে: অন্য user-এর data-য় ঢোকা যাবে না।"
+   },
+   "terms": [
+    [
+     null,
+     "অর্থহীন দেখতে cursor ধরে পাতা ভাগ; নতুন row এলেও গোলমাল হয় না।"
+    ],
+    [
+     null,
+     "Request-এর হার সীমিত করা; পেরোলে 429।"
+    ],
+    [
+     null,
+     "Claim সহ signed token; server-এ session না রেখেই যাচাই হয়।"
+    ],
+    [
+     null,
+     "অল্প মেয়াদের পরিচয়পত্র বনাম নতুন পরিচয়পত্র আনার token।"
+    ],
+    [
+     null,
+     "Machine পড়তে পারে এমন API-র বর্ণনা।"
+    ]
+   ],
+   "remember": [
+    "REST_FRAMEWORK setting-এ নিরাপদ default দাও।",
+    "JWT payload পড়া যায়; signed ≠ encrypted।",
+    "শুধু ঠিকঠাক চলা না, permission-ও test করো।"
+   ],
+   "mistakes": [
+    "Pagination ছাড়া list endpoint, যা 100k row ফেরত দেয়।",
+    "লম্বা মেয়াদের access token অনিরাপদভাবে রাখা।",
+    "শুধু superuser দিয়ে test করা।"
+   ],
+   "interview": [
+    "JWT authentication শুরু থেকে শেষ পর্যন্ত কীভাবে কাজ করে?",
+    "Page-number বনাম cursor pagination: কোনটার কী সুবিধা-অসুবিধা?"
+   ],
+   "practice": [
+    "বানাতে পারবে: OpenAPI docs সহ filter, pagination আর throttling দেওয়া একটা endpoint?",
+    "Debug করতে পারবে: JWT যোগ করার পরে সব request-এ 401 (`Bearer` নেই বা token-এর মেয়াদ শেষ)।"
+   ]
+  }
+ }
+}

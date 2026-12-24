@@ -1,0 +1,275 @@
+{
+ "tagline": "এমন API design করো যা আগে থেকে আন্দাজ করা যায়, নিশ্চিন্তে retry করা যায়, নিরাপদ, আর সময়ের সঙ্গে বদলানো যায়।",
+ "overview": "Django-তে তুমি endpoint বানিয়েছো; এই module হলো সেগুলো ভালোভাবে design করা নিয়ে, framework যা-ই হোক। ভালো API design-এর বেশিরভাগটাই ধারাবাহিকতা: resource ধরে URL, সঠিক method আর status code, নিরাপদ retry-র জন্য idempotency, একই নিয়মের pagination ও error, আর এমন versioning যা client-কে কখনো চমকে দেয় না।",
+ "objectives": [
+  "REST-এর শর্তগুলো বোঝানো আর resource ধরে endpoint design করা।",
+  "CRUD-কে method-এর সঙ্গে মেলানো আর সঠিক status code বেছে নেওয়া।",
+  "Idempotency বোঝানো আর বানানো।",
+  "Pagination, filtering আর versioning design করা।",
+  "Authentication-এর ধরন বেছে নেওয়া, BOLA ঠেকানো, আর error একই ছাঁচে আনা।"
+ ],
+ "concepts": [
+  [
+   null,
+   "URL দিয়ে চেনা যায় এমন জিনিস।"
+  ],
+  [
+   null,
+   "বারবার করলেও একই ফল।"
+  ],
+  [
+   null,
+   "ফলাফল, যা machine পড়তে পারে।"
+  ],
+  [
+   null,
+   "পরের পাতার দিকে নির্দেশ করা অর্থহীন দেখতে একটা চিহ্ন।"
+  ],
+  [
+   null,
+   "প্রতিটি object-এ আলাদা অনুমতি যাচাই না থাকা।"
+  ]
+ ],
+ "notes": [
+  "Code লেখার আগে API-র চুক্তি (contract) design করো (OpenAPI)।",
+  "চালাকির চেয়ে ধারাবাহিকতা ভালো।",
+  "ধরে নাও timeout হলে প্রতিটি client আবার চেষ্টা করবে।"
+ ],
+ "checkpoints": {
+  "explain": [
+   "Idempotency কী আর retry কেন হয়",
+   "401 বনাম 403 বনাম 404",
+   "Offset বনাম cursor pagination"
+  ],
+  "use": [
+   "Endpoint-এর তালিকা design করা",
+   "Problem Details error",
+   "Idempotency key"
+  ],
+  "debug": [
+   "Timeout-এর পরে দুবার টাকা কাটা",
+   "Field-এর নাম বদলানোর পরে client নষ্ট হওয়া",
+   "BOLA-র report"
+  ],
+  "build": [
+   "ছোট একটা service-এর OpenAPI spec, তারপর DRF-এ সেটা বানানো"
+  ]
+ },
+ "tasks": [
+  {
+   "title": "আগে design",
+   "goal": "Code-এর আগে API-র চুক্তি লেখো।",
+   "steps": [
+    "একটা বিষয় বেছে নাও (library, gym, ticketing)।",
+    "Resource আর endpoint-গুলো method সহ লেখো।",
+    "প্রতিটি সফলতা ও ব্যর্থতার status code লেখো।",
+    "Pagination, filtering আর error-এর format বর্ণনা করো।",
+    "OpenAPI YAML file হিসেবে লিখে Swagger Editor-এ দেখো।"
+   ]
+  },
+  {
+   "title": "নিশ্চিন্তে retry করা যায় এমন payment",
+   "goal": "Idempotency-Key সামলানো বানাও।",
+   "steps": [
+    "Key, request-এর hash আর response রাখে এমন একটা model বানাও।",
+    "POST এলে key আগে থেকে থাকলে রাখা response-টাই ফেরত দাও।",
+    "একই key কিন্তু আলাদা body হলে ফিরিয়ে দাও (409/422)।",
+    "একই request দুবার পাঠিয়ে test করো।"
+   ]
+  }
+ ],
+ "lessons": {
+  "rest-principles": {
+   "title": "API-র মূল কথা, REST-এর নীতি, resource ও endpoint",
+   "summary": "API কী, কী থাকলে সেটা RESTful হয়, আর resource-এর নাম কীভাবে দিতে হয়।",
+   "simple": "**API** হলো একটা চুক্তি, যার মাধ্যমে program একে অন্যের সঙ্গে কথা বলে। **REST** API URL-এ **resource** (user, order) রাখে, আর সেগুলোর উপর কাজ করে প্রচলিত HTTP method দিয়ে। আদান-প্রদান হয় সাধারণত JSON-এ।",
+   "technical": "REST (Representational State Transfer) হলো একটা architectural style, যার কিছু শর্ত আছে:\n- **Client–server**: UI আর data রাখার অংশ আলাদাভাবে বদলাতে পারে।\n- **Stateless**: প্রতিটি request-এ দরকারি সবকিছু থাকে (যেমন auth token); দুই request-এর মাঝে server client-এর কোনো কথা মনে রাখে না। তাই server বাড়িয়ে scale করা সহজ।\n- **Cacheable**: response নিজেই বলে দেয় তাকে cache করা যাবে কি না।\n- **Uniform interface**: resource চেনা যায় URI দিয়ে, বদলানো হয় representation দিয়ে, প্রচলিত method আর status code-এ।\n- **Layered system**: মাঝখানে proxy, load balancer আর CDN বসতে পারে, কেউ টেরও পায় না।\n\nEndpoint design:\n- **বিশেষ্য (noun)** আর বহুবচন ব্যবহার করো: `/orders`, `/orders/42`, `/users/7/orders`।\n- কাজটা বোঝাবে **method**: `POST /orders`, `POST /createOrder` না।\n- একটার ভেতর আরেকটা কম রাখো (এক স্তর)। Filter-এর জন্য query parameter: `/orders?status=paid`।\n- Path ছোট হাতের অক্ষরে, হাইফেন দিয়ে: `/order-items`।\n\nCRUD না এমন কাজকে sub-resource বা action বানাও: `POST /orders/42/cancellation`, অথবা সহজ করে `POST /orders/42/cancel`।",
+   "analogy": "REST API হলো library: resource হলো call number (URL) দেওয়া বই, আর desk-এর অল্প কয়েকটা কাজ (ধার নেওয়া, ফেরত, নবায়ন) সব বইয়ের জন্যই এক। প্রতিটি বইয়ের জন্য আলাদা নিয়ম লাগে না।",
+   "example": {
+    "explain": "একটা resource, একই ধাঁচের URL, আর HTTP method বলে দেয় উদ্দেশ্য কী। 'avoid' লাইনগুলোতে URL-এ ক্রিয়াপদ বসানো হয়েছে আর মোছার কাজে GET ব্যবহার হয়েছে, যা cache আর crawler-ও ভুল করে চালিয়ে দিতে পারে।"
+   },
+   "terms": [
+    [
+     null,
+     "API যা সামনে আনে এমন নামওয়ালা জিনিস, যেমন একটা order।"
+    ],
+    [
+     null,
+     "যে format-এ resource পাঠানো হয়, যেমন JSON।"
+    ],
+    [
+     null,
+     "দুই request-এর মাঝে server client-এর session মনে রাখে না।"
+    ],
+    [
+     null,
+     "Method + URL মিলে যা হয়।"
+    ]
+   ],
+   "remember": [
+    "URL-এ noun, method-এ verb।",
+    "Stateless বলেই REST API-তে server বাড়িয়ে scale করা যায়।",
+    "Filter থাকবে query parameter-এ।"
+   ],
+   "mistakes": [
+    "`/getUser`-এর মতো ক্রিয়াপদ দেওয়া URL।",
+    "Data বদলায় এমন কাজে GET ব্যবহার।",
+    "`/a/1/b/2/c/3/d`-এর মতো গভীর nesting।"
+   ],
+   "interview": [
+    "REST-এ stateless মানে কী, আর তাতে কী আসে যায়?",
+    "Post আর comment-ওয়ালা একটা blog-এর endpoint design করো।"
+   ],
+   "practice": [
+    "বোঝাতে পারবে: REST-এর শর্তগুলো নিজের ভাষায়?",
+    "বানাতে পারবে: একটা library system-এর endpoint-এর তালিকা?"
+   ]
+  },
+  "rest-methods-status": {
+   "title": "HTTP method, status code, CRUD ও idempotency",
+   "summary": "CRUD-কে method-এর সঙ্গে মেলানো, সঠিক status code বাছা, আর safe ও idempotent method বোঝা।",
+   "simple": "CRUD আর HTTP মেলে এভাবে: Create = POST, Read = GET, Update = PUT/PATCH, Delete = DELETE। **Status code** client-কে জানায় কী হয়েছে। **Idempotent** মানে দুবার করলেও ফল একবার করার মতোই।",
+   "technical": "- `GET`: পড়া। Safe (কিছু বদলায় না) আর idempotent।\n- `POST`: নতুন বানানো / idempotent না এমন কাজ। Safe-ও না, idempotent-ও না: দুটো POST-এ দুটো order হতে পারে।\n- `PUT`: জানা URL-এর পুরো resource বদলে দেওয়া। Idempotent।\n- `PATCH`: আংশিক পরিবর্তন। Idempotent হবেই এমন নিশ্চয়তা নেই (যেমন \"counter এক বাড়াও\"), তবে প্রায়ই হয়।\n- `DELETE`: মোছা। Idempotent: যেভাবেই হোক resource আর নেই (দ্বিতীয়বার 404 আসতে পারে, কিন্তু অবস্থা একই)।\n\nIdempotency জরুরি কারণ network ব্যর্থ হয়: client আর proxy আবার চেষ্টা করে। Payment-এর POST-এ একটা **Idempotency-Key** header নাও আর প্রতিটি key-র ফলাফল রেখে দাও, তাহলে retry করলে দুবার টাকা না কেটে আগের response-টাই ফেরত যাবে।\n\nStatus code:\n- **200 OK**, **201 Created** (+ `Location` header), **204 No Content** (সফল DELETE)।\n- **400 Bad Request** (ভুল গঠন/মান), **401 Unauthorized** (পরিচয় যাচাই হয়নি), **403 Forbidden** (পরিচয় জানা, অনুমতি নেই), **404 Not Found**, **409 Conflict** (অবস্থার সংঘাত, duplicate), **422 Unprocessable Entity** (গঠন ঠিক কিন্তু অর্থ ভুল, কিছু API ব্যবহার করে), **429 Too Many Requests**।\n- **500 Internal Server Error** (তোমার bug), **502 Bad Gateway** / **503 Service Unavailable** / **504 Gateway Timeout** (upstream/proxy-র সমস্যা)।\n\nনিয়ম: 4xx = client-কে request বদলাতে হবে; 5xx = server-এর সমস্যা, আবার চেষ্টা করলে কাজ হতে পারে।",
+   "analogy": "Lift-এর বোতাম চাপা idempotent: পাঁচবার চাপলেও একটাই lift আসে। কফি অর্ডার করা (POST) তা না: দুবার বললে দুটোর দাম দিতে হয়।",
+   "example": {
+    "explain": "Idempotency key ঝুঁকির একটা non-idempotent POST-কে এমন বানিয়ে দেয় যা নিশ্চিন্তে retry করা যায়।"
+   },
+   "terms": [
+    [
+     null,
+     "Server-এর অবস্থা বদলায় না (GET, HEAD)।"
+    ],
+    [
+     null,
+     "বারবার করলেও ফল একবার করার মতো।"
+    ],
+    [
+     null,
+     "Resource তৈরি হয়েছে; সঙ্গে Location দাও।"
+    ],
+    [
+     null,
+     "পরিচয় যাচাই হয়নি বনাম পরিচয় জানা কিন্তু মানা।"
+    ],
+    [
+     null,
+     "নিরাপদে POST retry করতে client-এর বানানো key।"
+    ]
+   ],
+   "remember": [
+    "GET/PUT/DELETE idempotent; POST না।",
+    "401 = তুমি কে? 403 = চিনি, কিন্তু অনুমতি নেই।",
+    "4xx = request ঠিক করো; 5xx = server-এর সমস্যা।"
+   ],
+   "mistakes": [
+    "ব্যর্থ হলেও `{\"error\": ...}` সহ 200 ফেরত দেওয়া।",
+    "User login না থাকলে 403 দেওয়া।",
+    "Idempotent না এমন POST না ভেবে retry করা।"
+   ],
+   "interview": [
+    "PATCH কি idempotent? ব্যাখ্যা করো।",
+    "Payment endpoint কীভাবে retry-র জন্য নিরাপদ করবে?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: ১০টা পরিস্থিতির সঠিক status বাছা (একই email, মেয়াদ শেষ token, না থাকা record…)?",
+    "বোঝাতে পারবে: দ্বিতীয়বার 404 এলেও DELETE কেন idempotent।"
+   ]
+  },
+  "rest-pagination-versioning": {
+   "title": "JSON, pagination, filtering আর API versioning",
+   "summary": "একই ধাঁচের response, বড় তালিকা পাতায় ভাগ, আর client নষ্ট না করে API বদলানো।",
+   "simple": "API সাধারণত **JSON**-এ কথা বলে। বড় তালিকা আসে **পাতায় পাতায় (page)**। Client **filter** দিয়ে ফলাফল কমায়। এমন পরিবর্তন করতেই হলে যাতে পুরোনো client ভেঙে যাবে, **versioning** সেগুলোকে চালু রাখে।",
+   "technical": "JSON: object, array, string, number, boolean, null। নাম লেখার একটা নিয়ম বাছো (`snake_case` বা `camelCase`) আর সেটাই রাখো। সময় লেখো ISO 8601 UTC-তে (`2024-03-03T10:00:00Z`)। Float-এর ভুল এড়াতে টাকা পাঠাও string বা পূর্ণসংখ্যার ছোট এককে (cent/পয়সা)। `Content-Type: application/json` দাও।\n\nPagination-এর ধরন:\n- **Offset/limit** (`?limit=20&offset=40`): সহজ, যেকোনো পাতায় লাফ দেওয়া যায়, কিন্তু বিশাল table-এ `OFFSET` ধীর হয়ে যায়, আর নতুন data ঢুকলে row সরে যায়।\n- **Cursor/keyset** (`?cursor=eyJpZCI6...`): সর্বশেষ দেখা sort key ধরে পরেরগুলো আনে (`WHERE id < 980 ORDER BY id DESC LIMIT 20`)। দ্রুত আর স্থির; তবে ইচ্ছামতো পাতায় লাফ দেওয়া যায় না।\nসঙ্গে metadata দাও: `next`/`previous` link, আর চাইলে `count`। Page size-এর সবসময় একটা সর্বোচ্চ সীমা রাখো।\n\nFilter/sort/search: `?status=paid&created_after=2024-01-01&ordering=-created_at&search=lamp`। কোন field চলবে তার তালিকা রাখো; আসা মান কখনো সরাসরি SQL-এ দেবে না।\n\nVersioning: URL-এ (`/api/v1/`), header-এ (`Accept: application/vnd.myapi.v2+json`), বা query param-এ। URL versioning সবচেয়ে চোখে পড়ে আর সবচেয়ে প্রচলিত। **শুধু যোগ হয় এমন পরিবর্তন** (নতুন optional field, নতুন endpoint) হলে নতুন version লাগে না; **ভেঙে দেয় এমন পরিবর্তন** (field বাদ/নাম বদল, type বা অর্থ বদল) হলে লাগে। পুরোনোটা বন্ধ করার আগে জানাও আর শেষ তারিখ দাও।",
+   "analogy": "Pagination হলো মোটা বই bookmark (cursor) দিয়ে পড়া, প্রতিবার প্রথম পাতা থেকে গোনা (offset) না। Versioning হলো বইয়ের সংস্করণ: প্রথমটা ফেরত না নিয়েই দ্বিতীয় সংস্করণ বের করা যায়।",
+   "example": {
+    "explain": "টাকা string-এ, সময় UTC-তে, আর পরের পাতার জন্য একটা cursor। Client নিজে offset হিসাব না করে `next` ধরে এগোয়।"
+   },
+   "terms": [
+    [
+     null,
+     "N-টা row বাদ দিয়ে M-টা নেওয়া।"
+    ],
+    [
+     null,
+     "শেষ দেখা key-র পর থেকে চালিয়ে যাওয়া।"
+    ],
+    [
+     null,
+     "যে পরিবর্তনে চালু client নষ্ট হয়।"
+    ],
+    [
+     null,
+     "তারিখ-সময় লেখার আন্তর্জাতিক format।"
+    ]
+   ],
+   "remember": [
+    "Page size-এ সীমা দাও; next link ফেরত দাও।",
+    "শুধু যোগ হলে নতুন version লাগে না।",
+    "টাকা string বা পূর্ণসংখ্যার cent-এ, কখনো float-এ না।"
+   ],
+   "mistakes": [
+    "সীমাহীন list endpoint।",
+    "Field-এর নাম বদলে mobile app নষ্ট করা।",
+    "Offset ছাড়া স্থানীয় সময় পাঠানো।"
+   ],
+   "interview": [
+    "Offset বনাম cursor pagination: কার কী সুবিধা-অসুবিধা?",
+    "কোন পরিবর্তনগুলোকে breaking ধরা হয়?"
+   ],
+   "practice": [
+    "বানাতে পারবে: cursor pagination দেওয়া একটা endpoint (id-র উপর keyset)?",
+    "বোঝাতে পারবে: OFFSET 1,000,000 কেন ধীর।"
+   ]
+  },
+  "rest-auth-errors": {
+   "title": "Authentication, authorization আর error সামলানো",
+   "summary": "Endpoint নিরাপদ করা, আর একই ধাঁচের কাজে লাগা error ফেরত দেওয়া।",
+   "simple": "**Authentication** চেনে কে call করছে (API key, session cookie, bearer token, OAuth)। **Authorization** ঠিক করে সে কোথায় ঢুকতে পারবে। ভালো **error handling** সঠিক status আর একই ধাঁচের কাজের body দেয়, ভেতরের তথ্য ফাঁস না করে।",
+   "technical": "প্রচলিত authentication:\n- Server থেকে server-এ **API key**: header-এ পাঠানো হয় (`X-API-Key`), hash করে রাখা হয়, বদলানো যায়, ক্ষমতা সীমিত করা যায়।\n- একই site-এর browser app-এ **session cookie** (CSRF সুরক্ষা সহ)।\n- **Bearer token / JWT**: `Authorization: Bearer <token>`; SPA আর mobile-এ প্রচলিত।\n- **OAuth 2.0 / OpenID Connect**: অন্যের মাধ্যমে অনুমতি (\"Google দিয়ে sign in\"), client token পায় একটা authorization server থেকে।\nসবসময় HTTPS-এ। Credential কখনো URL-এ দেবে না (সেগুলো log-এ চলে যায়)।\n\nAuthorization-এর ধরন: role ধরে (RBAC: admin/editor/viewer), আর **প্রতিটি** request-এ object-এর মালিকানা যাচাই। **Broken object-level authorization** (`/orders/41` বদলে `/orders/42` দিলেই অন্যের data দেখা যায়) হলো OWASP API Top 10-এর এক নম্বর দুর্বলতা।\n\nError-এর একটা format বাছো আর সব জায়গায় সেটাই দাও, যেমন RFC 9457 Problem Details:\n```json\n{\"type\": \"https://api.example.com/errors/validation\", \"title\": \"Invalid request\",\n \"status\": 400, \"detail\": \"total must be positive\", \"errors\": {\"total\": [\"must be > 0\"]}}\n```\nSupport-এর সুবিধার জন্য একটা request/correlation id দাও। Client-কে stack trace বা SQL error দেখাবে না; সেগুলো server-এর log-এ রাখো।",
+   "analogy": "Authentication হলো hotel-এ ঢোকার সময় passport দেখা। Authorization হলো তোমার key card শুধু তোমার রুম খোলে। ভালো error handling হলো front desk-এর বলা \"আপনার card-এর মেয়াদ শেষ, reception থেকে নবায়ন করুন\", শুধু \"error\" না।",
+   "example": {
+    "explain": "Order 42 আছে, কিন্তু অন্য কারও। 403 না দিয়ে 404 দেওয়ায় সেটা যে আছে তা-ও জানানো হলো না। request_id দিয়ে support server-এর log খুঁজে পায়।"
+   },
+   "terms": [
+    [
+     null,
+     "যে application call করছে তাকে চেনার স্থির গোপন key।"
+    ],
+    [
+     null,
+     "Authorization header-এ পাঠানো token।"
+    ],
+    [
+     null,
+     "অন্যের মাধ্যমে অনুমতি দেওয়ার framework।"
+    ],
+    [
+     null,
+     "Broken Object Level Authorization: ID বদলে অন্যের object-এ ঢোকা।"
+    ],
+    [
+     null,
+     "JSON error-এর প্রচলিত format (RFC 9457)।"
+    ]
+   ],
+   "remember": [
+    "সবসময় HTTPS; credential কখনো URL-এ না।",
+    "প্রতিটি request-এ object-এর মালিকানা দেখো।",
+    "সব জায়গায় একই error format; client-কে stack trace না।"
+   ],
+   "mistakes": [
+    "Request body-তে পাঠানো `user_id` বিশ্বাস করা।",
+    "একেক endpoint থেকে একেক চেহারার error।",
+    "Client-কে `IntegrityError: duplicate key...` দেখিয়ে ফেলা।"
+   ],
+   "interview": [
+    "BOLA/IDOR কী, আর কীভাবে ঠেকাবে?",
+    "API key আর OAuth, কোনটা কখন?"
+   ],
+   "practice": [
+    "বানাতে পারবে: তোমার API-র জন্য একই ধাঁচের error handler?",
+    "Debug করতে পারবে: security report বলছে URL-এর ID বদলালে অন্য user-এর invoice দেখা যায়।"
+   ]
+  }
+ }
+}

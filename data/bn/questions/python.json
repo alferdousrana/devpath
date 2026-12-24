@@ -1,0 +1,104 @@
+{
+ "python-q01": {
+  "question": "এটা কী দেখাবে?",
+  "explanation": "`b = a` একই list-এ দ্বিতীয় একটা নাম লাগায়; `b` দিয়ে append করলে সেই একটাই object বদলায়।"
+ },
+ "python-q02": {
+  "question": "মান নেই কি না দেখার স্বাভাবিক Python নিয়ম কোনটা?",
+  "explanation": "`None` একটাই থাকে, তাই identity (`is`) দিয়ে দেখাই ঠিক, আর কারও নিজের লেখা `__eq__` একে ঠকাতে পারে না।"
+ },
+ "python-q03": {
+  "question": "Python-এ `0.1 + 0.2 == 0.3` কেন False?",
+  "explanation": "তুলনায় `math.isclose()` আর টাকার হিসাবে `decimal.Decimal` ব্যবহার করো।",
+  "options": [
+   "Binary floating point 0.1 হুবহু রাখতে পারে না, তাই যোগফল হয় 0.30000000000000004",
+   "Float-এ `==` কাজ করে না",
+   "Python-এ bug আছে",
+   "Python পূর্ণসংখ্যায় round করে"
+  ]
+ },
+ "python-q04": {
+  "question": "কী দেখাবে?",
+  "explanation": "Default list একবারই তৈরি হয়, function define করার সময়, আর সব call-এ সেটাই ব্যবহার হয়।"
+ },
+ "python-q05": {
+  "question": "এতে UnboundLocalError কেন হয়?",
+  "explanation": "`global count` যোগ করো (তার চেয়ে ভালো, বদলানো যায় এমন global এড়িয়ে চলো)।",
+  "options": [
+   "`count` একটা builtin",
+   "Function-এর ভেতরে `count`-এ মান দেওয়ায় সেটা local হয়ে যায়, তাই মান দেওয়ার আগে পড়তে গিয়ে ব্যর্থ হয়",
+   "int-এ `+=` চলে না",
+   "Function-এর ভেতরে global পড়া যায় না"
+  ]
+ },
+ "python-q06": {
+  "question": "`{}` কী বানায়?",
+  "explanation": "খালি set-এর জন্য `set()` লেখো।",
+  "options": [
+   "খালি tuple",
+   "খালি dict",
+   "খালি set",
+   "Syntax error"
+  ]
+ },
+ "python-q07": {
+  "question": "১০ লাখ email-এর loop-এর ভেতরে তুমি `if email in seen` দেখছো। `seen` কোন type হওয়া উচিত?",
+  "explanation": "Set-এ আছে কি না দেখা গড়ে O(1); list/tuple-এ একটা একটা করে দেখতে হয়, O(n)।"
+ },
+ "python-q08": {
+  "question": "ফলাফল কী?",
+  "explanation": "`if` শুধু জোড় n রাখে; dict-এ প্রতিটি n-এর মান তার বর্গ।"
+ },
+ "python-q09": {
+  "question": "try/except/else/finally-তে `else` কখন চলে?",
+  "explanation": "`finally` সবসময় চলে; `else` চলে শুধু সফল হলে, finally-র আগে।",
+  "options": [
+   "শুধু যখন try block-এ কোনো exception হয়নি",
+   "শুধু যখন exception ধরা হয়েছে",
+   "শুধু finally-র পরে",
+   "সবসময়"
+  ]
+ },
+ "python-q10": {
+  "question": "`pip install requests` ঠিকঠাক হলো, কিন্তু `import requests` ModuleNotFoundError দিচ্ছে। সবচেয়ে সম্ভাব্য কারণ?",
+  "explanation": "যে `python` দিয়ে চালাও সেটা দিয়েই `python -m pip install ...` দাও, আর project-এর venv চালু করো।",
+  "options": [
+   "pip যে interpreter/venv-এ install করেছে, তোমার script সেটায় চলছে না",
+   "Windows-এ module-এর নামে ছোট-বড় হাতের তফাত ধরা হয়",
+   "requests নষ্ট",
+   "Import করতে OS restart দিতে হয়"
+  ]
+ },
+ "python-q11": {
+  "question": "Polymorphism কোনটা সবচেয়ে ভালো বোঝায়?",
+  "explanation": "যেমন EmailNotifier আর SmsNotifier দুটোতেই `send()` আছে; কোনটা হাতে আছে তা নিয়ে caller-কে ভাবতে হয় না।",
+  "options": [
+   "একটা class copy করা",
+   "আলাদা আলাদা class একই method call-এ নিজের মতো সাড়া দেয়",
+   "অনেক attribute-ওয়ালা একটা class",
+   "Underscore দিয়ে attribute লুকানো"
+  ]
+ },
+ "python-q12": {
+  "question": "কী দেখাবে?",
+  "explanation": "`items` হলো class attribute: সব instance মিলে একটাই list। প্রতি instance-এর আলাদা list চাইলে `__init__`-এ বানাও।"
+ },
+ "python-q13": {
+  "question": "`def f():`-এর উপরে `@cache` দেওয়া কোনটার সমান?",
+  "explanation": "Decorator যা ফেরত দেয়, নামটা সেটাকেই বোঝাতে শুরু করে।",
+  "options": [
+   "আগে `f()`, তারপর `cache()`",
+   null,
+   "কিছুই না; decorator হলো comment",
+   null
+  ]
+ },
+ "python-q14": {
+  "question": "কী দেখাবে?",
+  "explanation": "পুরোটা একবার চালানো হলেই generator শেষ হয়ে যায়।"
+ },
+ "python-q15": {
+  "question": "pytest-এ কীভাবে দেখবে যে একটা function ValueError দেয়?",
+  "explanation": "যে exception আশা করা হচ্ছে সেটা না হলে এই context manager test fail করায়।"
+ }
+}

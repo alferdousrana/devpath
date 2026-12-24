@@ -1,6 +1,7 @@
 import C, { moduleById, questionsFor } from "../content.js";
 import { stats, isDone } from "../progress.js";
 import { esc, blocks, pct, icon, empty, diffChip, md, inline } from "../components/ui.js";
+import { tr } from "../i18n.js";
 
 export default function moduleView({ el, params, query }) {
   const m = moduleById(params.id);
@@ -31,12 +32,12 @@ export default function moduleView({ el, params, query }) {
   const panels = {
     overview: () => `
       <div class="grid g2">
-        <section class="card span2"><h2>Overview</h2>${md(m.overview)}</section>
-        <section class="card"><h2>Learning objectives</h2><ul>${m.objectives.map((o) => `<li>${inline(o)}</li>`).join("")}</ul></section>
-        <section class="card"><h2>Important notes</h2><ul>${m.notes.map((o) => `<li>${inline(o)}</li>`).join("")}</ul></section>
-        <section class="card span2"><h2>Key concepts</h2><dl class="terms">${m.concepts.map(([t, d]) => `<div><dt>${inline(t)}</dt><dd>${inline(d)}</dd></div>`).join("")}</dl></section>
-        <section class="card span2"><h2>Engineering checkpoints</h2><p class="muted">Before you call this module done, you should be able to answer yes to each of these.</p>
-          <div class="grid g4">${[["explain", "Can you explain this?"], ["use", "Can you use this?"], ["debug", "Can you debug this?"], ["build", "Can you build with this?"]].map(([k, t]) => `<div><h3>${t}</h3><ul>${(m.checkpoints[k] || []).map((x) => `<li>${inline(x)}</li>`).join("")}</ul></div>`).join("")}</div></section>
+        <section class="card span2"><h2>${tr("Overview")}</h2>${md(m.overview)}</section>
+        <section class="card"><h2>${tr("Learning objectives")}</h2><ul>${m.objectives.map((o) => `<li>${inline(o)}</li>`).join("")}</ul></section>
+        <section class="card"><h2>${tr("Important notes")}</h2><ul>${m.notes.map((o) => `<li>${inline(o)}</li>`).join("")}</ul></section>
+        <section class="card span2"><h2>${tr("Key concepts")}</h2><dl class="terms">${m.concepts.map(([t, d]) => `<div><dt>${inline(t)}</dt><dd>${inline(d)}</dd></div>`).join("")}</dl></section>
+        <section class="card span2"><h2>${tr("Engineering checkpoints")}</h2><p class="muted">${tr("Before you call this module done, you should be able to answer yes to each of these.")}</p>
+          <div class="grid g4">${[["explain", "Can you explain this?"], ["use", "Can you use this?"], ["debug", "Can you debug this?"], ["build", "Can you build with this?"]].map(([k, t]) => `<div><h3>${tr(t)}</h3><ul>${(m.checkpoints[k] || []).map((x) => `<li>${inline(x)}</li>`).join("")}</ul></div>`).join("")}</div></section>
       </div>`,
     lessons: () => `<div class="card"><div class="list">${m.lessons.map((l, i) => `
       <div class="list-item"><span class="tick-s">${isDone(l.id) ? `<span class="chip ok">${icon("check", "sm")} Done</span>` : `<span class="chip">Lesson ${i + 1}</span>`}</span>
@@ -46,7 +47,7 @@ export default function moduleView({ el, params, query }) {
         <section class="card"><h2>MCQ practice</h2><p class="muted">${qs.length} questions: ${byDiff("easy")} easy, ${byDiff("medium")} medium, ${byDiff("hard")} hard.</p>
           <div class="row">${["all", "easy", "medium", "hard"].map((d) => `<a class="btn-ghost sm" href="#/practice?module=${m.id}&difficulty=${d}&start=1">${d === "all" ? "All levels" : d[0].toUpperCase() + d.slice(1)}</a>`).join("")}</div></section>
         <section class="card"><h2>Logic practice</h2>${logic.length ? `<p class="muted">${logic.length} reasoning and code-tracing problems tied to this module.</p><a class="btn-ghost sm" href="#/logic?module=${m.id}">Open in Logic Lab</a>` : `<p class="muted">No module-specific logic problems yet. The Logic Lab has general ones.</p><a class="btn-ghost sm" href="#/logic">Open Logic Lab</a>`}</section>
-        <section class="card span2"><h2>Hands-on tasks</h2><p class="muted">Do these in a real terminal or editor. They are where the understanding sticks.</p>
+        <section class="card span2"><h2>${tr("Hands-on tasks")}</h2><p class="muted">${tr("Do these in a real terminal or editor. They are where the understanding sticks.")}</p>
           ${m.tasks.map((t) => `<div class="hint"><strong>${esc(t.title)}</strong><p class="sub" style="margin:.2rem 0 .4rem">${inline(t.goal)}</p><ol>${t.steps.map((x) => `<li>${inline(x)}</li>`).join("")}</ol></div>`).join("")}</section>
         ${challenges.length ? `<section class="card span2"><h2>Coding Lab challenges</h2><div class="list">${challenges.map((c) => `<div class="list-item"><div class="grow"><a class="title" href="#/coding/${c.id}">${esc(c.title)}</a></div>${diffChip(c.difficulty)}</div>`).join("")}</div></section>` : ""}
       </div>`,

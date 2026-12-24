@@ -1,0 +1,120 @@
+{
+ "django-q01": {
+  "question": "Django কোন ক্রমে একটা request সামলায়?",
+  "explanation": "Middleware পুরো চক্রটাকে ঘিরে থাকে; URL resolver view বেছে নেয়; বের হওয়ার পথে middleware response-এর উপরও কাজ করে।"
+ },
+ "django-q02": {
+  "question": "একটা app বানিয়েছো, কিন্তু makemigrations তার model পাচ্ছে না। সবচেয়ে সম্ভাব্য কারণ?",
+  "explanation": "Django শুধু install করা app-এর model খুঁজে পায়।",
+  "options": [
+   "`urls.py` নেই",
+   "PostgreSQL restart করতে হবে",
+   "Model views.py-তে থাকতে হয়",
+   "App-টা INSTALLED_APPS-এ নেই"
+  ]
+ },
+ "django-q03": {
+  "question": "এই লাইন কখন database-এ যায়? `qs = Order.objects.filter(status='paid')`",
+  "explanation": "QuerySet lazy, তাই একটা SQL query চলার আগে যত খুশি filter জোড়া যায়।",
+  "options": [
+   "Server চালু হওয়ার সময়",
+   "সঙ্গে সঙ্গে",
+   "শুধু যখন QuerySet-এর ফল লাগে (loop, slice, list(), len())",
+   "কখনো না; QuerySet cache করা থাকে"
+  ]
+ },
+ "django-q04": {
+  "question": "একটা list endpoint ৫০টা order serialize করে, আর প্রতিটিতে `order.customer.name` পড়ে। Log-এ ৫১টা query। সবচেয়ে ভালো সমাধান?",
+  "explanation": "ForeignKey সম্পর্কে select_related SQL JOIN করে, তাই একই query-তেই customer চলে আসে।",
+  "options": [
+   null,
+   "name-এ index দেওয়া",
+   null,
+   "View ১ ঘণ্টার জন্য cache করা"
+  ]
+ },
+ "django-q05": {
+  "question": "Model-এ নতুন field যোগ করার পরে সঠিক ধাপ কোনটা?",
+  "explanation": "Migration file-ও code: দেখে নিয়ে commit করতে হয়, যাতে সব জায়গায় একই schema থাকে।",
+  "options": [
+   "পুরোনো migration মুছে আবার বানানো",
+   "শুধু `migrate`",
+   "`makemigrations`, file-টা দেখে নেওয়া, `migrate`, migration commit করা",
+   "হাতে database বদলানো"
+  ]
+ },
+ "django-q06": {
+  "question": "Authorization কোন প্রশ্নের উত্তর দেয়?",
+  "explanation": "Authentication = পরিচয়; authorization = কোন কাজের অনুমতি আছে।",
+  "options": [
+   "কোন server request-টা সামলেছে?",
+   "Password কি শক্ত?",
+   "তুমি কে?",
+   "তোমার কী করার অনুমতি আছে?"
+  ]
+ },
+ "django-q07": {
+  "question": "Django default-এ user-এর password কীভাবে রাখে?",
+  "explanation": "Hash থেকে আসল password ফেরানো যায় না; Django login-এর password একইভাবে hash করে মিলিয়ে দেখে।",
+  "options": [
+   "Salt দেওয়া, বহুবার চালানো একমুখী hash (PBKDF2)",
+   "সরাসরি লেখা",
+   "ফিরিয়ে আনা যায় এমন encryption",
+   "Base64"
+  ]
+ },
+ "django-q08": {
+  "question": "সবার জন্য খোলা, লেখা যায় এমন endpoint-এ `fields = '__all__'` কেন ঝুঁকির?",
+  "explanation": "Field-গুলো নাম ধরে লেখো, আর যেগুলো server ঠিক করে সেগুলো read-only করো।",
+  "options": [
+   "এতে validation বন্ধ হয়ে যায়",
+   "Client ভেতরের field পড়তে পারে, আর `owner` বা `is_staff`-এর মতো field-এ মান দিতে পারে (mass assignment)",
+   "এটা ধীর",
+   "এতে pagination নষ্ট হয়"
+  ]
+ },
+ "django-q09": {
+  "question": "দুটো field তুলনা করার নিয়ম (শেষ তারিখ শুরুর পরে) কোথায় লিখবে?",
+  "explanation": "Field-গুলো আলাদা করে যাচাই হওয়ার পরে object-level `validate()` সব মান একসঙ্গে পায়।",
+  "options": [
+   "Model-এর `__str__`-এ",
+   null,
+   null,
+   "URLconf-এ"
+  ]
+ },
+ "django-q10": {
+  "question": "একটা ModelViewSet দিয়ে user-রা অন্যদের order দেখতে পাচ্ছে। সমাধান কী?",
+  "explanation": "list, retrieve, update আর destroy সবাই get_queryset ব্যবহার করে, তাই এক জায়গায় বদলালেই সব নিরাপদ।",
+  "options": [
+   "Pagination যোগ করা",
+   "`get_queryset()` নিজে লিখে `self.request.user` ধরে filter করা",
+   "Frontend-এ ID লুকানো",
+   "GET-এর বদলে POST"
+  ]
+ },
+ "django-q11": {
+  "question": "DRF router কী করে?",
+  "explanation": "`router.register('orders', OrderViewSet)` দিলে list আর detail-এর URL পাওয়া যায়।",
+  "options": [
+   "ViewSet-এর action-গুলোর URL pattern বানায়",
+   "Server-দের মধ্যে load ভাগ করে",
+   "Database query-র পথ ঠিক করে",
+   "Request encrypt করে"
+  ]
+ },
+ "django-q12": {
+  "question": "JWT access token নিয়ে কোনটা ঠিক?",
+  "explanation": "Signed, encrypted না। মেয়াদ কম রাখো আর গোপন তথ্য রেখো না।",
+  "options": [
+   "প্রতিটি request-এ session table-এ মিলিয়ে দেখতে হয়",
+   "এর মেয়াদ কখনো শেষ হয় না",
+   "Payload encrypted, তাই secret রাখা নিরাপদ",
+   "Payload base64-এ লেখা আর sign করা; যে কেউ পড়তে পারে, কিন্তু বদলালে signature আর মেলে না"
+  ]
+ },
+ "django-q13": {
+  "question": "Client সীমার বেশি request পাঠালে DRF কোন status code দেয়?",
+  "explanation": "429 Too Many Requests, সঙ্গে সাধারণত Retry-After header।"
+ }
+}

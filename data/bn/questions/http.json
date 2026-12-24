@@ -1,0 +1,94 @@
+{
+ "http-q01": {
+  "question": "Request body যে JSON তা server-কে কোন header বলে?",
+  "explanation": "Content-Type বলে পাঠানো body কোন ধরনের। Accept বলে client কী ফেরত চায়।"
+ },
+ "http-q02": {
+  "question": "`Host` header-এর কাজ কী?",
+  "explanation": "HTTP/1.1-এ বাধ্যতামূলক; reverse proxy এটা দেখেই পথ ঠিক করে।",
+  "options": [
+   "কোন domain চাওয়া হচ্ছে তা বলে, যাতে এক IP-তে অনেক site চলতে পারে (virtual hosting)",
+   "Client machine চেনায়",
+   "HTTP version ঠিক করে",
+   "Cookie-র domain বসায়"
+  ]
+ },
+ "http-q03": {
+  "question": "CORS preflight হিসেবে browser নিজে থেকে কোন method পাঠায়?",
+  "explanation": "Preflight জিজ্ঞেস করে অন্য origin থেকে এই request-এর অনুমতি আছে কি না।"
+ },
+ "http-q04": {
+  "question": "কোন শ্রেণির status code server-এর দিকের error বোঝায়?",
+  "explanation": "5xx মানে server ব্যর্থ হয়েছে; 4xx মানে সমস্যা request-এ।"
+ },
+ "http-q05": {
+  "question": "Cookie-র `HttpOnly` attribute কী করে?",
+  "explanation": "এতে XSS-এর ক্ষতি কমে। শুধু HTTPS-এ সীমিত করে `Secure`।",
+  "options": [
+   "Cookie শুধু HTTP-তে পাঠায়, HTTPS-এ না",
+   "Browser বন্ধ করলে cookie-র মেয়াদ শেষ হয়",
+   "অন্য site থেকে পাঠাতে দেয়",
+   "JavaScript-কে cookie পড়তে দেয় না"
+  ]
+ },
+ "http-q06": {
+  "question": "JWT-এর তুলনায় server-side session-এর একটা সুবিধা হলো…",
+  "explanation": "আলাদা denylist না রাখলে JWT মেয়াদ শেষ হওয়া পর্যন্ত চলতেই থাকে।",
+  "options": [
+   "এগুলো default-এই encrypted",
+   "সঙ্গে সঙ্গে বাতিল করা যায়: session মুছলেই user logout",
+   "Database লাগে না",
+   "Cookie ছাড়াই চলে"
+  ]
+ },
+ "http-q07": {
+  "question": "TLS certificate browser-কে কী প্রমাণ করে?",
+  "explanation": "এটা পরিচয়ের প্রমাণ, content বিশ্বাসযোগ্য কি না তার না।",
+  "options": [
+   "Site-টা malware না",
+   "Server-এর public key ওই domain-এরই, আর একটা বিশ্বস্ত CA তার সাক্ষী",
+   "Connection দ্রুত",
+   "User login করা আছে"
+  ]
+ },
+ "http-q08": {
+  "question": "আসল data-র জন্য TLS কেন symmetric encryption ব্যবহার করে?",
+  "explanation": "আগে key ঠিক করা (ECDHE) + signature, তারপর মূল data-য় AES-GCM/ChaCha20।",
+  "options": [
+   "এটা asymmetric-এর চেয়ে বেশি নিরাপদ",
+   "Browser asymmetric crypto পারে না",
+   "Certificate-এর জন্য এটা লাগে",
+   "Symmetric cipher অনেক দ্রুত; asymmetric crypto লাগে শুধু পরিচয় প্রমাণ আর key ঠিক করতে"
+  ]
+ },
+ "http-q09": {
+  "question": "HTTPS load balancer-এর পেছনে Django ভাবছে request সাধারণ HTTP, আর http:// redirect বানাচ্ছে। সমাধান?",
+  "explanation": "TLS proxy-তেই শেষ হয়; Django-কে proxy-র পাঠানো protocol-এর header বিশ্বাস করতে হবে।",
+  "options": [
+   "HTTPS বন্ধ করা",
+   "HTTP/3 ব্যবহার করা",
+   "Proxy যেন X-Forwarded-Proto পাঠায় তা ঠিক করা আর SECURE_PROXY_SSL_HEADER বসানো",
+   "Django container-এ certificate install করা"
+  ]
+ },
+ "http-q10": {
+  "question": "HTTP/1.1-এর তুলনায় HTTP/2-এর মূল উন্নতি কী?",
+  "explanation": "অর্থ আগের মতোই থাকে।",
+  "options": [
+   "এটা UDP ব্যবহার করে",
+   "Header বাদ দেয়",
+   "নতুন status code",
+   "Binary framing আর header compression সহ এক connection-এ অনেক request multiplex করা"
+  ]
+ },
+ "http-q11": {
+  "question": "HTTP/3 কেন QUIC/UDP-র উপর চলে?",
+  "explanation": "QUIC প্রতি stream-এ আলাদা করে নির্ভরযোগ্যতা দেয়, তাই হারানো packet শুধু নিজের stream-কে থামায়।",
+  "options": [
+   "Stream-দের মধ্যে TCP-র head-of-line blocking এড়াতে, আর দ্রুত handshake ও connection migration পেতে",
+   "কারণ TCP বাতিল হয়ে গেছে",
+   "TLS বাদ দিতে",
+   "UDP বেশি নিরাপদ"
+  ]
+ }
+}

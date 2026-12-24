@@ -1,0 +1,423 @@
+{
+ "tagline": "যে ভাষায় তুমি service, script আর ML pipeline বানাবে।",
+ "overview": "এই track-এর প্রধান ভাষা Python: Django ও DRF Python-এ লেখা, AI/ML-এর বেশিরভাগ tool Python-এ, automation-এরও বড় অংশ তাই। এই module শুধু syntax-এ থেমে থাকে না, Python আসলে কীভাবে কাজ করে সেটাও দেখায়: নাম আর object, scope, container-এর পেছনের data model, exception, OOP design, framework যেসব feature-এর উপর দাঁড়িয়ে আছে, আর যেসব অভ্যাসে code সহজে রক্ষণাবেক্ষণ করা যায়।",
+ "objectives": [
+  "Python-এর object model বোঝানো: নাম, mutability, identity।",
+  "সঠিক default, scope আর closure সহ function লেখা।",
+  "সঠিক container বেছে নেওয়া আর comprehension ভালোভাবে ব্যবহার করা।",
+  "নির্দিষ্টভাবে error সামলানো আর venv দিয়ে dependency সামলানো।",
+  "Class, composition আর abstraction দিয়ে design করা।",
+  "Decorator, generator আর context manager ব্যবহার করা।",
+  "Type দেওয়া, test করা, গোছানো code লেখা।"
+ ],
+ "concepts": [
+  [
+   null,
+   "List/dict/set নিজের জায়গাতেই বদলায়; str/tuple/int বদলায় না।"
+  ],
+  [
+   null,
+   "Function + তার ধরে রাখা variable।"
+  ],
+  [
+   null,
+   "dict আর set-এর পেছনের data structure।"
+  ],
+  [
+   null,
+   "আগে চেষ্টা করো, exception হলে সামলাও।"
+  ],
+  [
+   null,
+   "ঘোষিত type না, আচরণটাই আসল।"
+  ],
+  [
+   null,
+   "দরকারের সময় একটা একটা করে মান দেয়, একবারই ব্যবহার করা যায়।"
+  ]
+ ],
+ "notes": [
+  "পড়তে পড়তে code চালাও: `python -i` বা একটা notebook।",
+  "Traceback নিচ থেকে উপরে পড়ো: শেষ লাইনে error, তার উপরের লাইনগুলোতে কোথায় হয়েছে।",
+  "PEP 8 হলো লেখার নিয়ম; সেটা মানানোর কাজ ruff/black-কে দাও।"
+ ],
+ "checkpoints": {
+  "explain": [
+   "`b = a` দিলে কেন copy হয় না",
+   "LEGB scope",
+   "Decorator ধাপে ধাপে কীভাবে কাজ করে"
+  ],
+  "use": [
+   null,
+   "Fixture ও parametrize সহ pytest",
+   null
+  ],
+  "debug": [
+   "সব call-এ ভাগ হয়ে যাওয়া mutable default",
+   null,
+   "ভুল interpreter-এর কারণে ModuleNotFoundError"
+  ],
+  "build": [
+   "Type দেওয়া ও test করা একটা CLI tool",
+   "একটা retry decorator আর একটা batching generator"
+  ]
+ },
+ "tasks": [
+  {
+   "title": "Log analyzer CLI",
+   "goal": "File, exception, collection আর generator একসঙ্গে কাজে লাগাও।",
+   "steps": [
+    "`analyze.py PATH` লেখো, যা generator দিয়ে log একটু একটু করে পড়ে।",
+    "Counter দিয়ে level (INFO/WARN/ERROR) গোনো।",
+    "File না থাকলে custom error raise করো এবং exit code 1 দিয়ে বের হও।",
+    "Type hint আর তিনটা pytest test যোগ করো।"
+   ]
+  },
+  {
+   "title": "Plugin notifier",
+   "goal": "Abstraction আর composition practice করো।",
+   "steps": [
+    "একটা `Notifier` Protocol বা ABC বানাও।",
+    "Console আর File notifier লেখো।",
+    "এমন একটা service লেখো যা constructor-এ notifier নেয়।",
+    "Message জমা রাখে এমন নকল (fake) notifier দিয়ে test করো।"
+   ]
+  }
+ ],
+ "lessons": {
+  "python-fundamentals": {
+   "title": "মূল ভিত্তি: variable, type, condition, loop",
+   "summary": "Python কীভাবে মানের নাম দেয়, মূল type-গুলো, আর code কোন পথে চলে।",
+   "simple": "Python-এ **variable** হলো একটা নাম, যা কোনো object-কে নির্দেশ করে। প্রতিটি object-এর একটা **type** আছে (int, str, list…)। Condition (`if`) ঠিক করে কী চলবে; loop (`for`, `while`) বারবার চালায়।",
+   "technical": "Python **dynamically typed** (নামের কোনো নির্দিষ্ট type নেই), কিন্তু **strongly typed** (`\"3\" + 3` দিলে `TypeError`; চুপচাপ type বদলে নেয় না)।\n\nমূল type: `int` (যত বড় ইচ্ছা), `float` (IEEE-754, তাই `0.1 + 0.2 != 0.3`), `bool`, `str` (immutable Unicode), `None`, আর container: `list`, `tuple`, `dict`, `set`।\n\n**নাম object-কে নির্দেশ করে।** `b = a` কিছু copy করে না; দুটো নামই একই object-কে বোঝায়। Mutable object (list, dict) হলে এটা গুরুত্বপূর্ণ।\n\nTruthiness: `0`, `0.0`, `\"\"`, `[]`, `{}`, `None` হলো falsy; বাকি প্রায় সব truthy। \"খালি না\" বোঝাতে Python-এর স্বাভাবিক লেখা হলো `if items:`।\n\n`==` মান তুলনা করে; `is` দেখে একই object কি না। `is` শুধু `None`-এর জন্য ব্যবহার করো: `if x is None:`।\n\nLoop: `for item in iterable:` সরাসরি প্রতিটি item-এর উপর চলে। Index আর মান দুটোই লাগলে `enumerate(seq)`, দুটো sequence একসঙ্গে চালাতে `zip(a, b)`। `range(5)` মানে 0..4। `break` loop থেকে বের হয়, `continue` পরের পাকে যায়। `for…else`-এর `else` চলে শুধু যদি loop `break` না করে।",
+   "analogy": "Variable বাক্স না, নামের tag। `b = a` মানে একই suitcase-এ দ্বিতীয় একটা tag লাগানো; suitcase-এর জিনিস বদলালে দুই tag থেকেই সেই বদল দেখা যায়।",
+   "example": {
+    "explain": "`enumerate` গোনার নম্বর দেয়, tuple unpacking প্রতিটি জোড়া আলাদা করে। একই list-এর দুটো নাম আর float তুলনা, এই দুটোতেই সবাই প্রথমে চমকে যায়।"
+   },
+   "terms": [
+    [
+     null,
+     "নাম যেকোনো type-এর object-কে নির্দেশ করতে পারে।"
+    ],
+    [
+     null,
+     "না মেলা type নিজে থেকে বদলে নেয় না।"
+    ],
+    [
+     null,
+     "bool না এমন মান `if`-এ কেমন আচরণ করে।"
+    ],
+    [
+     null,
+     "`is` বনাম `==`।"
+    ],
+    [
+     null,
+     "`f\"{x}\"` দিয়ে string-এর ভেতরে মান বসানো।"
+    ]
+   ],
+   "remember": [
+    "Assignment নাম বসায়; কখনো copy করে না।",
+    "`is None` লেখো, `== None` না।",
+    "Float আনুমানিক মান; `math.isclose` ব্যবহার করো, আর টাকার হিসাবে `decimal.Decimal`।"
+   ],
+   "mistakes": [
+    "`==` দিয়ে float তুলনা করা।",
+    "String বা সংখ্যা তুলনা করতে `is` ব্যবহার করা।",
+    "List-এর উপর loop চালাতে চালাতে সেই list-ই বদলানো।"
+   ],
+   "interview": [
+    "`==` আর `is`-এর পার্থক্য কী?",
+    "Python statically নাকি dynamically typed? Strongly নাকি weakly?"
+   ],
+   "practice": [
+    "বোঝাতে পারবে: `b.append(3)` কেন `a`-কেও বদলে দিল?",
+    "ব্যবহার করতে পারবে: একটাই loop দিয়ে, একই condition দুবার না লিখে FizzBuzz।"
+   ]
+  },
+  "python-functions-scope": {
+   "title": "Function ও scope",
+   "summary": "Parameter, return value, *args/**kwargs, আর নাম কীভাবে খোঁজা হয়।",
+   "simple": "**Function** একটা নামের নিচে কিছু কাজ গুছিয়ে রাখে, **argument** নেয় আর মান **return** করে। **Scope** ঠিক করে code-এর কোন অংশ কোন variable দেখতে পাবে।",
+   "technical": "```python\ndef greet(name: str, greeting: str = \"Hello\") -> str:\n    return f\"{greeting}, {name}!\"\n```\nParameter positional হতে পারে, keyword হতে পারে (`greet(name=\"A\")`), default থাকতে পারে, বাড়তিগুলো `*args` (tuple) আর `**kwargs` (dict) দিয়ে নেওয়া যায়, অথবা `*`-এর পরে লিখে keyword-only করা যায়। `return` ছাড়া function `None` ফেরত দেয়।\n\n**Default মান একবারই হিসাব হয়**, function define করার সময়। `def add(x, items=[])` সব call-এ একই list ব্যবহার করে। তাই `items=None` দাও আর list ভেতরে বানাও।\n\n**LEGB** নিয়মে নাম খোঁজা হয়: Local → Enclosing function → Global (module) → Builtins। Function-এর ভেতরে কোনো নামে মান দিলে সেটা local হয়ে যায়, যদি না `global` বা `nonlocal` ঘোষণা করো। Global পড়তে সমস্যা নেই; `global` ছাড়া তাতে নতুন মান দিতে গেলে `UnboundLocalError` হয়।\n\nFunction নিজেও **first-class object**: argument হিসেবে পাঠানো যায় (`sorted(users, key=lambda u: u.age)`), return করা যায়, জমা রাখা যায়। যে function বাইরের scope-এর variable ধরে রাখে তাকে **closure** বলে। Decorator এর উপরেই দাঁড়িয়ে।\n\nArgument যায় **object reference** হিসেবে: পাঠানো list-এর ভেতরে পরিবর্তন করলে caller-ও তা দেখে; কিন্তু parameter-এ নতুন মান বসালে caller-এর কিছু হয় না।",
+   "analogy": "Function হলো রেসিপি কার্ড: উপকরণ ঢোকে (parameter), খাবার বের হয় (return value)। Scope হলো রান্নাঘরের নিয়ম: বাসার লবণ (global) ব্যবহার করতে পারো, কিন্তু আগে দেখা হয় তোমার নিজের টেবিল (local)।",
+   "example": {
+    "explain": "`None` default দেওয়ায় সব call-এ একই mutable default ভাগ হওয়ার bug এড়ানো গেছে। `make_counter` এমন closure ফেরত দেয় যা call-এর মাঝখানে `count` বাঁচিয়ে রাখে।"
+   },
+   "terms": [
+    [
+     null,
+     "বাড়তি positional / keyword argument জমা করে।"
+    ],
+    [
+     null,
+     "নাম খোঁজার ক্রম: Local, Enclosing, Global, Builtins।"
+    ],
+    [
+     null,
+     "ভেতরের function, যা বাইরের variable মনে রাখে।"
+    ],
+    [
+     null,
+     "Function-ও একটা মান, যা পাঠানো আর return করা যায়।"
+    ]
+   ],
+   "remember": [
+    "Mutable default argument কখনো দেবে না।",
+    "LEGB: আগে local দেখা হয়।",
+    "Function-ও object; closure variable ধরে রাখে।"
+   ],
+   "mistakes": [
+    "`def f(x=[])`।",
+    "Builtin ঢেকে ফেলা: variable-এর নাম `list`, `id` বা `type` রাখা।",
+    "Parameter-এ নতুন মান দিলে caller-এর variable বদলাবে আশা করা।"
+   ],
+   "interview": [
+    "Mutable default argument-এর bug-টা ব্যাখ্যা করো।",
+    "`nonlocal` কী করে?"
+   ],
+   "practice": [
+    "Debug করতে পারবে: global counter বাড়াতে গিয়ে UnboundLocalError?",
+    "বানাতে পারবে: যতগুলো ইচ্ছা সংখ্যা নিয়ে তাদের গড় ফেরত দেয় এমন function।"
+   ]
+  },
+  "python-collections": {
+   "title": "List, dict, set, tuple আর comprehension",
+   "summary": "সঠিক container বেছে নেওয়া, আর comprehension দিয়ে সংক্ষেপে তা বানানো।",
+   "simple": "Python-এর চারটা built-in container-এর একেকটা একেক কাজের জন্য: **list** (ক্রম আছে, বদলানো যায়), **tuple** (ক্রম আছে, বদলায় না), **dict** (key → value খোঁজা), **set** (প্রতিটি item একবারই, আছে কি না দ্রুত জানা যায়)।",
+   "technical": "- **list** `[1, 2, 3]`: mutable sequence। Append O(1) amortized, index O(1), `x in list` O(n), শুরুতে insert/remove O(n)।\n- **tuple** `(1, 2)`: immutable; dict-এর key হতে পারে; coordinate-এর মতো নির্দিষ্ট record-এর জন্য ভালো। `(5,)` হলো এক item-এর tuple।\n- **dict** `{\"id\": 1}`: hash table, get/set/`in` গড়ে O(1)। Key অবশ্যই hashable (immutable) হতে হবে। যে ক্রমে ঢোকানো হয় সেই ক্রম থাকে (3.7+)। `d.get(\"k\", default)` KeyError এড়ায়। `collections.defaultdict` আর `Counter` অনেক বাড়তি code বাঁচায়।\n- **set** `{1, 2}`: আলাদা আলাদা hashable item, আছে কি না দেখা O(1), union `|`, intersection `&`, difference `-`। `{}` হলো খালি **dict**; খালি set-এর জন্য `set()`।\n\n**Comprehension** কোনো iterable থেকে container বানায়:\n```python\nsquares = [n * n for n in range(10) if n % 2 == 0]\nby_id = {u[\"id\"]: u for u in users}\ndomains = {email.split(\"@\")[1] for email in emails}\ntotal = sum(x * x for x in nums)   # generator expression, no list built\n```\nএকটা comprehension-এ একটাই চিন্তা রাখো; জটিল logic loop-এ লেখো।\n\nCopy: `new = old.copy()` বা `list(old)` হলো **shallow**, মানে ভেতরের object-গুলো তখনও একই থাকে। পুরো আলাদা copy চাইলে `copy.deepcopy`।",
+   "analogy": "List হলো দোকানের লাইন (ক্রম গুরুত্বপূর্ণ), tuple ছাপানো রসিদ (বদলানো যায় না), dict phone book (নাম ধরে খোঁজা), set অতিথির তালিকা (প্রতিটি নাম একবার, দ্রুত মিলিয়ে দেখা যায়)।",
+   "example": {
+    "explain": "Counter গোনে, set comprehension একই জিনিস বাদ দেয় আর দ্রুত খোঁজা যায়, setdefault একই key-র মানগুলো এক জায়গায় জমা করে।"
+   },
+   "terms": [
+    [
+     null,
+     "যার hash বদলায় না; dict-এর key আর set-এর item হতে লাগে।"
+    ],
+    [
+     null,
+     "এক লাইনে list/dict/set বানানোর উপায়।"
+    ],
+    [
+     null,
+     "Parentheses দেওয়া comprehension, যা দরকারের সময় মান দেয়।"
+    ],
+    [
+     null,
+     "বাইরের container নতুন, ভেতরের object একই।"
+    ]
+   ],
+   "remember": [
+    "dict/set-এ আছে কি না দেখা O(1); list-এ O(n)।",
+    "`{}` হলো dict; খালি set হলো `set()`।",
+    "deepcopy না করলে copy সবসময় shallow।"
+   ],
+   "mistakes": [
+    "বারবার চলা loop-এ membership দেখতে list ব্যবহার করা।",
+    "একটার ভেতর আরেকটা comprehension, যা পড়াই যায় না।",
+    "`[[0]*3]*3` ভেতরের একই list-এর তিনটা reference বানায়।"
+   ],
+   "interview": [
+    "List-এর বদলে tuple কখন ব্যবহার করবে?",
+    "dict-এর key কেন hashable হতে হয়?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: ক্রম ঠিক রেখে list থেকে একই জিনিস বাদ দেওয়া (hint: `dict.fromkeys`)?",
+    "Debug করতে পারবে: `[[0]*3]*3`-এর একটা ঘর বদলালে পুরো column বদলে যায়।"
+   ]
+  },
+  "python-errors-modules": {
+   "title": "Exception, module, package আর virtual environment",
+   "summary": "ঠিকভাবে error সামলানো, code module-এ ভাগ করা, আর dependency আলাদা রাখা।",
+   "simple": "**Exception** জানায় কিছু একটা ভুল হয়েছে; তুমি `try/except` দিয়ে সামলাও। **Module** হলো একটা `.py` file; **package** হলো module-এর directory। **Virtual environment** প্রতিটি project-কে নিজের আলাদা library দেয়।",
+   "technical": "```python\ntry:\n    user = repo.get(user_id)\nexcept UserNotFound:\n    return None\nexcept (TimeoutError, ConnectionError) as e:\n    log.warning(\"db unavailable: %s\", e)\n    raise\nelse:\n    audit(user)        # only if no exception\nfinally:\n    conn.close()       # always runs\n```\n**নির্দিষ্ট** exception ধরো। খালি `except:` দিলে `KeyboardInterrupt`-ও ধরা পড়ে আর bug লুকিয়ে যায়। নিজের exception বানাও: `class PaymentError(Exception): ...`। মূল কারণ ধরে রাখতে `raise NewError(...) from e`। Python-এর ধরন হলো **EAFP** (\"easier to ask forgiveness than permission\"): আগে কাজটা করতে চেষ্টা করো, ব্যর্থ হলে সামলাও।\n\n**Import**: `import json`, `from pathlib import Path`। Package হলো একটা directory (প্রায়ই `__init__.py` থাকে); `from app.services.billing import charge`। `if __name__ == \"__main__\":` থাকলে তার ভেতরের code শুধু file সরাসরি চালালে চলে, import করলে চলে না।\n\n**Virtual environment**: `python -m venv .venv`, তারপর `source .venv/bin/activate` (Windows: `.venv\\Scripts\\activate`)। `pip install requests` সেটার ভেতরে install করে। Dependency লিখে রাখো `pip freeze > requirements.txt` দিয়ে (বা pyproject.toml-এ, Poetry/uv-এর মতো tool দিয়ে), install করো `pip install -r requirements.txt` দিয়ে। `.venv/` কখনো commit করবে না।",
+   "analogy": "Exception হলো fire alarm: code কাজ থামিয়ে দেয় আর alarm এক তলা করে উপরে উঠতে থাকে, যতক্ষণ না ওই ধরনের আগুন সামলাতে জানা কেউ (মিলে যাওয়া `except`) দায়িত্ব নেয়। venv হলো প্রতিটি project-এর আলাদা toolbox, যাতে এক কাজের যন্ত্র আরেক কাজ নষ্ট না করে।",
+   "example": {
+    "explain": "নিচের স্তরের error-গুলো পরিষ্কার message সহ নিজের একটা domain error-এ বদলে দেওয়া হয়েছে, আর `from e` debugging-এর জন্য আসল traceback রেখে দেয়।"
+   },
+   "terms": [
+    [
+     null,
+     "আগে চেষ্টা, পরে exception সামলানো; Python-এর স্বাভাবিক ধরন।"
+    ],
+    [
+     null,
+     "যে block সবসময় চলে, গোছানোর কাজের জন্য।"
+    ],
+    [
+     null,
+     "Module-এর directory, ডট দিয়ে path লিখে import করা যায়।"
+    ],
+    [
+     null,
+     "প্রতিটি project-এর আলাদা Python environment।"
+    ],
+    [
+     null,
+     "File সরাসরি চালালে তবেই সত্য।"
+    ]
+   ],
+   "remember": [
+    "নির্দিষ্ট exception ধরো; কখনো খালি `except:` না।",
+    "`raise … from e` মূল কারণ ধরে রাখে।",
+    "প্রতি project-এ একটা venv; dependency-র version নির্দিষ্ট করে রাখো।"
+   ],
+   "mistakes": [
+    "`except Exception: pass` দিয়ে সত্যিকারের bug গিলে ফেলা।",
+    "sudo pip দিয়ে পুরো system-এ package install করা।",
+    "নিজের file-এর নাম `json.py` রেখে stdlib module ঢেকে ফেলা।"
+   ],
+   "interview": [
+    "try-এর `else` আর `finally`-এর পার্থক্য কী?",
+    "Virtual environment কেন ব্যবহার করবে?"
+   ],
+   "practice": [
+    "বানাতে পারবে: main guard, custom exception আর সঠিক exit code সহ একটা CLI script?",
+    "Debug করতে পারবে: এইমাত্র pip install করলে, তবু `ModuleNotFoundError` (hint: কোন python?)।"
+   ]
+  },
+  "python-oop": {
+   "title": "OOP: class, inheritance, polymorphism, abstraction",
+   "summary": "Class দিয়ে বাস্তব জিনিসের model, সাবধানে আচরণ ভাগ করা, আর interface ধরে program লেখা।",
+   "simple": "**Class** হলো নকশা; **object** (instance) হলো সেই নকশা থেকে বানানো জিনিস, যার নিজের data (attribute) আর আচরণ (method) আছে। `User`, `Order` বা `PaymentGateway`-র মতো জিনিস model করতে OOP কাজে লাগে।",
+   "technical": "```python\nclass Account:\n    interest = 0.01                 # class attribute (shared)\n    def __init__(self, owner, balance=0):\n        self.owner = owner          # instance attributes\n        self._balance = balance     # leading _ = internal by convention\n    @property\n    def balance(self):\n        return self._balance\n    def deposit(self, amount):\n        if amount <= 0:\n            raise ValueError(\"amount must be positive\")\n        self._balance += amount\n    def __repr__(self):\n        return f\"Account({self.owner!r}, {self._balance})\"\n```\n- **Encapsulation**: method-এর আড়ালে রেখে state সবসময় ঠিকঠাক রাখা; `@property` setter ছাড়াই পড়ার সুযোগ দেয়।\n- **Inheritance**: `class Savings(Account)` আগেরটা ব্যবহার করে তাতে যোগ করে; `super().__init__(...)` parent-কে call করে। সত্যিকারের \"is-a\" সম্পর্ক হলে তবেই ব্যবহার করো।\n- **Polymorphism**: আলাদা আলাদা class একই method call-এ সাড়া দেয়। Python-এ চলে **duck typing**: `.send()` থাকলেই `.send()` call করা যায়।\n- **Abstraction**: `@abstractmethod` সহ `abc.ABC` এমন interface ঠিক করে দেয় যা subclass-কে পূরণ করতেই হয় (structural typing-এর জন্য `typing.Protocol`-ও চলে)।\n- **Inheritance-এর আগে composition**: যে `OrderService`-এর ভেতরে একটা `PaymentGateway` *আছে*, সেটা সাধারণত গভীর class hierarchy-র চেয়ে সহজে বদলানো যায়।\n\n`@classmethod` class-টাকেই পায় (`from_dict`-এর মতো বিকল্প constructor বানাতে); `@staticmethod` কিছুই পায় না। `@dataclass` শুধু data রাখে এমন class-এর `__init__`, `__repr__`, `__eq__` নিজেই বানিয়ে দেয়।",
+   "analogy": "Abstract `PaymentGateway` হলো দেয়ালের socket-এর একটা নির্দিষ্ট মাপ। Stripe আর PayPal adapter হলো সেই মাপের plug। তোমার order code শুধু socket চেনে, তাই ঘরের তার না বদলে plug বদলানো যায়।",
+   "example": {
+    "explain": "SignupService নির্ভর করে abstract Notifier-এর উপর, কোনো নির্দিষ্ট class-এর উপর না। Implementation বদলালেও service বদলাতে হয় না, আর test-এ একটা fake দিয়ে দেওয়া যায়।"
+   },
+   "terms": [
+    [
+     null,
+     "প্রতিটি object-এর নিজের data বনাম সব instance-এর ভাগের data।"
+    ],
+    [
+     null,
+     "কাজটা parent class-এর method-কে দেওয়া।"
+    ],
+    [
+     null,
+     "ঘোষিত type না, আচরণটাই আসল।"
+    ],
+    [
+     null,
+     "Abstract base class, যা কোন কোন method লাগবে ঠিক করে দেয়।"
+    ],
+    [
+     null,
+     "Inherit না করে অন্য object জুড়ে object বানানো।"
+    ]
+   ],
+   "remember": [
+    "Composition আগে; সত্যিকারের is-a সম্পর্ক হলে তবেই inherit।",
+    "Abstraction-এর উপর নির্ভর করো, তাহলে code test করা সহজ।",
+    "শুধু data রাখতে `@dataclass`।"
+   ],
+   "mistakes": [
+    "Mutable class attribute ভুল করে সব instance-এ ভাগ হয়ে যাওয়া।",
+    "এত গভীর inheritance যে কেউ বুঝতে পারে না।",
+    "সাধারণ attribute বা property-র বদলে Java-র মতো সবকিছুর getter/setter লেখা।"
+   ],
+   "interview": [
+    "Backend-এর একটা উদাহরণ দিয়ে polymorphism বোঝাও।",
+    "Composition বনাম inheritance: কখন কোনটা নেবে?"
+   ],
+   "practice": [
+    "বানাতে পারবে: `area()` সহ একটা `Shape` ABC আর তার দুটো implementation?",
+    "বোঝাতে পারবে: interface-এর উপর নির্ভর করলে unit test কেন সহজ হয়।"
+   ]
+  },
+  "python-advanced": {
+   "title": "Decorator, iterator, generator, context manager",
+   "summary": "Python-এর যে feature-গুলোর জোরে Django আর pytest-এর মতো framework চলে।",
+   "simple": "**Decorator** function-কে মুড়ে বাড়তি আচরণ যোগ করে। **Iterator/generator** একবারে একটা করে মান দেয়। **Context manager** (`with`) শুরু আর শেষের গোছানো নিশ্চিত করে।",
+   "technical": "**Decorator।** `def f`-এর উপরে `@timed` মানে `f = timed(f)`। Decorator হলো এমন function যা একটা function নেয় আর নতুন একটা ফেরত দেয় (একটা closure)। আসল নাম/docstring রাখতে `functools.wraps` ব্যবহার করো। Argument-ওয়ালা decorator-এ আরও এক স্তর থাকে: `@retry(times=3)` → আসল decorator ফেরত দেয় `retry(3)`। Django-র `@login_required` আর DRF-এর `@api_view` হলো decorator।\n\n**Iterator।** Iterable-এর `__iter__` থাকে; iterator-এর `__next__` থাকে আর শেষ হলে `StopIteration` raise করে। `for` এগুলো তোমার হয়ে call করে।\n\n**Generator** হলো `yield`-ওয়ালা function। Call করলে একটা generator পাওয়া যায়; প্রতিটি `next()` পরের `yield` পর্যন্ত চলে থেমে যায়, আর local state মনে রাখে। এগুলো **lazy**: `for line in read_lines(huge_file)` যত বড় file-ই হোক একই পরিমাণ memory নেয়। একটা generator **একবারই** শেষ পর্যন্ত চালানো যায়।\n\n**Context manager** `__enter__/__exit__` দিয়ে বানানো হয়, অথবা generator-এর সঙ্গে `@contextlib.contextmanager` দিয়ে:\n```python\nwith open(\"data.csv\") as f:   # file closed even if an exception occurs\n    ...\n```\n`__exit__` exception (থাকলে) পায় আর যা-ই হোক চলে। তাই file, lock, DB transaction-এর জন্য আদর্শ (Django-তে `with transaction.atomic():`)।",
+   "analogy": "Decorator হলো gift wrapping: উপহার (function) একই থাকে, শুধু চারপাশের মোড়ক আগে আর পরে কিছু করে। Generator হলো পানির কল: খুললে পানি আসে, একবারে পুরো bathtub ভরা পানি এসে হাজির হয় না।",
+   "example": {
+    "explain": "Decorator যেকোনো function-এ সময় মাপা যোগ করে, generator দরকারমতো batch দেয়, আর context manager কাজটার শুরু আর শেষ ধরে রাখে।"
+   },
+   "terms": [
+    [
+     null,
+     "এমন callable যা একটা function নিয়ে তার বদলি ফেরত দেয়।"
+    ],
+    [
+     null,
+     "আসল function-এর metadata wrapper-এ copy করে।"
+    ],
+    [
+     null,
+     "`yield` ব্যবহার করা function; দরকারের সময় মান দেয়।"
+    ],
+    [
+     null,
+     "`with`-এর সঙ্গে ব্যবহার করা object, যা শেষে গোছানো নিশ্চিত করে।"
+    ]
+   ],
+   "remember": [
+    "`def f`-এর উপরে `@d` মানে `f = d(f)`।",
+    "Generator lazy আর একবারই ব্যবহার করা যায়।",
+    "যা শেষে ছাড়তেই হবে তার জন্য `with`।"
+   ],
+   "mistakes": [
+    "Wrapper-এর ভেতরে ফলাফল `return` করতে ভুলে যাওয়া।",
+    "একই generator দুবার চালিয়ে দ্বিতীয়বার কিছু না পাওয়া।",
+    "হাতে `open()`/`close()` করা, যা exception হলে খোলা থেকে যায়।"
+   ],
+   "interview": [
+    "একটা function ৩ বার চেষ্টা করে এমন decorator লেখো।",
+    "10 GB file-এর জন্য generator কেন?"
+   ],
+   "practice": [
+    "বানাতে পারবে: argument সহ `@retry(times, delay)`?",
+    "Debug করতে পারবে: decorate করা view log-এ ভুল নাম দেখাচ্ছে (wraps নেই)।"
+   ]
+  },
+  "python-quality": {
+   "title": "Type hint, testing, project structure আর clean code",
+   "summary": "এমন Python লেখা যা team (আর ভবিষ্যতের তুমি) ভরসা করে বদলাতে পারে।",
+   "simple": "**Type hint** লিখে রাখে function কী নেয় আর কী দেয়, আর tool-কে bug ধরতে সাহায্য করে। **Test** প্রমাণ করে code ঠিক কাজ করছে, আর পরিবর্তনের সময় তা রক্ষা করে। গোছানো **project structure** আর পরিষ্কার নাম থাকলে codebase-এ পথ হারাতে হয় না।",
+   "technical": "**Type hint** চলার সময় খাটানো হয় না; **mypy** বা **pyright**-এর মতো checker সেগুলো পড়ে।\n```python\ndef find_user(users: list[User], email: str) -> User | None: ...\n```\nকাজের কিছু রূপ: `list[int]`, `dict[str, Any]`, `X | None` (Optional), `Callable[[int], str]`, `TypedDict`, `Protocol`।\n\n**pytest দিয়ে testing**: file `test_*.py`, function `test_*`, সাধারণ `assert`। Fixture প্রস্তুতির কাজ করে (`@pytest.fixture`), `pytest.raises(ValueError)` error যাচাই করে, `@pytest.mark.parametrize` একটা test অনেক input-এ চালায়। Logic-এর উপর দ্রুত **unit test** বেশি রাখো, আর DB/HTTP ছোঁয় এমন **integration test** কম। Arrange → Act → Assert।\n\n**Structure** (src layout):\n```text\nmyservice/\n  pyproject.toml\n  src/myservice/__init__.py\n  src/myservice/domain.py\n  src/myservice/api.py\n  tests/test_domain.py\n```\n**Clean code**: অর্থপূর্ণ নাম (`unpaid_invoices`, `lst2` না), একটাই কাজ করে এমন ছোট function, magic number না (`MAX_RETRIES = 3`), গভীর nesting-এর বদলে আগেই return, formatting `black`/`ruff format` দিয়ে, linting `ruff` দিয়ে। Comment বলে *কেন*; code বলে *কী*।",
+   "analogy": "Test হলো সার্কাসের দড়ির নিচের জাল: পড়লেও ধরা পড়বে বলে সাহসী চাল (refactor) দেওয়া যায়। Type hint হলো তারের গায়ে label: electrician-কে আন্দাজ করতে হয় না কোনটায় কী যাচ্ছে।",
+   "example": {
+    "explain": "একটা parametrized test ঠিকঠাক চলার ঘটনাগুলো দেখে; দ্বিতীয়টা দেখে error-এর ঘটনা। Hint-গুলো পাঠক আর mypy-কে বলে function কী আশা করে।"
+   },
+   "terms": [
+    [
+     null,
+     "কোন type আশা করা হচ্ছে তা লেখা, static tool যাচাই করে।"
+    ],
+    [
+     null,
+     "বারবার ব্যবহারের প্রস্তুতি, নাম দিয়ে test-এ চলে আসে।"
+    ],
+    [
+     null,
+     "একটা test কয়েক রকম input দিয়ে চালানো।"
+    ],
+    [
+     null,
+     "Bug আর লেখার ধরন নিজে নিজে যাচাই করা।"
+    ]
+   ],
+   "remember": [
+    "Hint tool আর মানুষের জন্য; চলার সময় খাটানো হয় না।",
+    "আচরণ test করো, error-এর ঘটনাও।",
+    "জিনিসের নাম দাও তার অর্থ অনুযায়ী।"
+   ],
+   "mistakes": [
+    "শুধু সব ঠিকঠাক চলার ঘটনা দেখে এমন test।",
+    "৫ স্তর nesting-ওয়ালা বিশাল function।",
+    "সব জায়গায় `# type: ignore` দিয়ে mypy error এড়িয়ে যাওয়া।"
+   ],
+   "interview": [
+    "pytest-এ fixture কী করে?",
+    "Python না খাটালেও বড় codebase-এ type hint কীভাবে সাহায্য করে?"
+   ],
+   "practice": [
+    "বানাতে পারবে: src layout, type দেওয়া function আর pytest suite সহ একটা ছোট package?",
+    "Debug করতে পারবে: একটা test একা pass করে কিন্তু পুরো suite-এ fail করে (shared state)।"
+   ]
+  }
+ }
+}

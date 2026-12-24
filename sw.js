@@ -9,7 +9,7 @@
 // Bump VERSION whenever you deploy; run `python3 tools/build_sw.py` after
 // adding files to regenerate the ASSETS list.
 // ---------------------------------------------------------------------------
-const VERSION = "devpath-v1.0.0";
+const VERSION = "devpath-v1.1.0";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 
@@ -34,6 +34,7 @@ const ASSETS = [
   "./js/db.js",
   "./js/exam.js",
   "./js/firebase.js",
+  "./js/i18n.js",
   "./js/progress.js",
   "./js/quiz.js",
   "./js/router.js",
@@ -61,6 +62,33 @@ const ASSETS = [
   "./js/views/settings.js",
   "./js/views/syncView.js",
   "./data/achievements.json",
+  "./data/bn/coding.json",
+  "./data/bn/exams.json",
+  "./data/bn/logic.json",
+  "./data/bn/modules/django.json",
+  "./data/bn/modules/dns.json",
+  "./data/bn/modules/docker.json",
+  "./data/bn/modules/env.json",
+  "./data/bn/modules/git.json",
+  "./data/bn/modules/http.json",
+  "./data/bn/modules/linux.json",
+  "./data/bn/modules/networking.json",
+  "./data/bn/modules/postgres.json",
+  "./data/bn/modules/python.json",
+  "./data/bn/modules/rest.json",
+  "./data/bn/modules/ssh.json",
+  "./data/bn/questions/django.json",
+  "./data/bn/questions/dns.json",
+  "./data/bn/questions/docker.json",
+  "./data/bn/questions/env.json",
+  "./data/bn/questions/git.json",
+  "./data/bn/questions/http.json",
+  "./data/bn/questions/linux.json",
+  "./data/bn/questions/networking.json",
+  "./data/bn/questions/postgres.json",
+  "./data/bn/questions/python.json",
+  "./data/bn/questions/rest.json",
+  "./data/bn/questions/ssh.json",
   "./data/coding.json",
   "./data/exams.json",
   "./data/logic.json",

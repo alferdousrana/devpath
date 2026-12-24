@@ -1,0 +1,316 @@
+{
+ "tagline": "Version control আর দলগত কাজ: প্রতিটি engineering team-এর মেরুদণ্ড।",
+ "overview": "Git তোমার code-এর পুরো ইতিহাস রাখে। তাই নিশ্চিন্তে পরীক্ষা-নিরীক্ষা করা যায়, bug কখন ঢুকেছে বের করা যায়, আর একজনের কাজ অন্যজন মুছে না ফেলে একসঙ্গে কাজ করা যায়। GitHub এর সঙ্গে যোগ করে pull request, code review আর CI।\n\nএখানে শিখবে প্রতিদিনের commit করার নিয়ম, branch ও merge, remote-এর সঙ্গে sync, নিজের branch পরিষ্কারভাবে rebase করা, গোপন তথ্য repo-র বাইরে রাখা, আর ভয় না পেয়ে conflict মেটানো।",
+ "objectives": [
+  "Working tree / staging / commit, এই তিন ধাপ বুঝে-শুনে ব্যবহার করা।",
+  "Branch ও merge করা, আর fast-forward ও merge commit-এর পার্থক্য বোঝানো।",
+  "fetch, pull আর push দিয়ে GitHub-এর সঙ্গে sync রাখা এবং pull request খোলা।",
+  "নিজের branch নিরাপদে rebase করা, আর কখন করা যাবে না তা জানা।",
+  "সঠিক .gitignore লেখা আর merge conflict মেটানো।"
+ ],
+ "concepts": [
+  [
+   null,
+   "অপরিবর্তনীয় একটা snapshot, যার একটা SHA ID আছে।"
+  ],
+  [
+   null,
+   "একটা commit-এর দিকে নির্দেশ করা pointer, যেটা সরানো যায়।"
+  ],
+  [
+   null,
+   "Repo-র আরেকটা copy, যেমন GitHub-এর origin।"
+  ],
+  [
+   null,
+   "Commit-গুলোকে নতুন একটা base-এর উপর আবার বসানো।"
+  ],
+  [
+   null,
+   "একই জায়গায় দুই রকম পরিবর্তন, যা Git নিজে থেকে merge করতে রাজি হয় না।"
+  ]
+ ],
+ "notes": [
+  "ছোট ও একটাই বিষয় নিয়ে, তাড়াতাড়ি এবং ঘন ঘন commit করো।",
+  "`git status` আর `git log --oneline --graph` হলো তোমার মানচিত্র।",
+  "গোপন তথ্য কখনো Git-এ যাবে না। প্রথম দিন থেকেই `.env` + .gitignore ব্যবহার করো।"
+ ],
+ "checkpoints": {
+  "explain": [
+   "Staging area আর working tree-র পার্থক্য",
+   "Merge আর rebase-এর সুবিধা-অসুবিধা",
+   "Push হয়ে যাওয়া secret কেন বদলাতেই (rotate) হবে"
+  ],
+  "use": [
+   null,
+   "Commit গোছাতে interactive rebase",
+   null
+  ],
+  "debug": [
+   "Reject হওয়া একটা push",
+   "একটা merge conflict",
+   "কোনো commit checkout করার পরে detached HEAD"
+  ],
+  "build": [
+   "এই app-এর repository, পরিষ্কার history আর CI-র উপযোগী .gitignore সহ"
+  ]
+ },
+ "tasks": [
+  {
+   "title": "Conflict-এর মহড়া",
+   "goal": "ইচ্ছা করে একটা conflict তৈরি করে মেটাও।",
+   "steps": [
+    "`git init` দিয়ে repo বানাও, `TIMEOUT = 30` লেখা `config.py` commit করো।",
+    "Branch `a`: মান 45 করে commit করো। main-এ ফেরো: মান 60 করে commit করো।",
+    "`a`-কে main-এ merge করো, 60 রেখে conflict মেটাও, কেন তা comment-এ লেখো, commit করো।",
+    "`git log --graph --oneline` দেখো।"
+   ]
+  },
+  {
+   "title": "এই project publish করো",
+   "goal": "তোমার DevPath fork GitHub-এ তোলো।",
+   "steps": [
+    "GitHub-এ একটা repo বানিয়ে সেটাকে `origin` হিসেবে যোগ করো।",
+    ".gitignore যোগ করো (`.env` আর `.venv` যেন না যায়)।",
+    "main push করো, তারপর একটা branch বানিয়ে README বদলাও, push করো আর নিজের কাছেই একটা PR খোলো।",
+    "GitHub-এ PR merge করো আর নিজের computer-এ `git pull` দাও।"
+   ]
+  }
+ ],
+ "lessons": {
+  "git-basics": {
+   "title": "Git বনাম GitHub, repository আর commit-এর চক্র",
+   "summary": "init, clone, status, add, commit আর log: প্রতিদিনের কাজের ধারা।",
+   "simple": "**Git** হলো তোমার computer-এ থাকা version-control tool, যা project-এর snapshot রাখে। **GitHub** হলো একটা website, যেখানে Git repository রাখা যায় আর দলগত কাজের সুবিধা (pull request, issue, CI) পাওয়া যায়। GitHub ছাড়া Git চলে; উল্টোটা চলে না।",
+   "technical": "**Repository** মানে তোমার project আর তার সঙ্গে লুকানো একটা `.git` directory, যেখানে পুরো history থাকে। Git তিনটা জায়গা দিয়ে content সামলায়:\n\n1. **Working tree**: যে file-গুলো তুমি edit করো।\n2. **Staging area (index)**: পরের commit-এ যা যাবে। `git add` পরিবর্তন এখানে আনে।\n3. **Repository**: commit হয়ে যাওয়া snapshot। `git commit` staged snapshot-টা message, author আর parent সহ রেখে দেয়।\n\nপ্রতিটি commit-এর একটা ID (SHA hash) থাকে এবং সেটা তার parent-এর দিকে নির্দেশ করে। এভাবেই history-র graph তৈরি হয়।\n\n- `git init` বর্তমান directory-কে repository বানায়। `git clone URL` history সহ আগে থেকে থাকা একটা repository copy করে।\n- `git status` দেখায় কোন file বদলেছে, কোনটা staged, কোনটা untracked। এটা বারবার চালাও।\n- `git add file` / `git add -p` (কোন কোন অংশ যাবে বেছে নেওয়া যায়)। `git diff` দেখায় যা এখনো stage হয়নি; `git diff --staged` দেখায় যা commit হবে।\n- `git commit -m \"Add user signup endpoint\"`। Message লেখো আদেশের ভঙ্গিতে (imperative), বলো কী করলে আর কেন।\n- `git log --oneline --graph` সংক্ষেপে history দেখায়।\n\nছোট আর একটাই বিষয়ের পরিবর্তন commit করো। একই commit-এ bug fix, refactor আর formatting মেশালে review করাও কঠিন, revert করাও কঠিন।",
+   "analogy": "Staging হলো পাঠানোর আগে বাক্স গোছানো: ঠিক কোন জিনিসগুলো যাবে বেছে নাও (`add`), তারপর বাক্স বন্ধ করে label লাগাও (`commit`)। Label লাগানো বন্ধ বাক্সগুলোর তাকটাই তোমার history।",
+   "example": {
+    "explain": "`??` মানে untracked। প্রতিটি commit আলাদা hash সহ একটা snapshot; log-এ সবচেয়ে নতুনটা আগে দেখায়।"
+   },
+   "terms": [
+    [
+     null,
+     "Project-এর file + `.git`-এর history।"
+    ],
+    [
+     null,
+     "এই মুহূর্তে disk-এ file-গুলো যেমন আছে।"
+    ],
+    [
+     null,
+     "পরের commit-এর জন্য তৈরি হতে থাকা snapshot।"
+    ],
+    [
+     null,
+     "অপরিবর্তনীয় snapshot, সঙ্গে message, author, parent আর SHA ID।"
+    ],
+    [
+     null,
+     "এমন file যেটা Git-কে কখনো track করতে বলা হয়নি।"
+    ]
+   ],
+   "remember": [
+    "Git = tool, GitHub = hosting + দলগত কাজ।",
+    "Edit → `add` (stage) → `commit`।",
+    "সবকিছুর আগে আর পরে `git status`।"
+   ],
+   "mistakes": [
+    "না দেখে `git add .` দেওয়া, ফলে secret বা build output commit হয়ে যাওয়া।",
+    "'fix stuff' জাতীয় message দিয়ে বিশাল commit করা।",
+    "`git diff` (unstaged) আর `git diff --staged` গুলিয়ে ফেলা।"
+   ],
+   "interview": [
+    "Staging area কেন আছে?",
+    "Git আর GitHub-এর পার্থক্য কী?"
+   ],
+   "practice": [
+    "বোঝাতে পারবে: একটা পরিবর্তন কোন তিনটা জায়গা পার হয়?",
+    "ব্যবহার করতে পারবে: `git add -p` দিয়ে একটা file-এর শুধু কিছু অংশ stage করা।"
+   ]
+  },
+  "git-branching": {
+   "title": "Branch ও merge",
+   "summary": "Branch বানানো, এক branch থেকে অন্যটায় যাওয়া, আর কাজ আবার merge করা।",
+   "simple": "**Branch** হলো একটা commit-এর দিকে নির্দেশ করা label, যেটা সরানো যায়। `main`-কে না ঘেঁটে কোনো feature-এর কাজ করতে branch বানাও, শেষ হলে সেটা **merge** করে ফিরিয়ে আনো।",
+   "technical": "Branch খুব সস্তা: শুধু একটা pointer। তুমি যে branch-এ আছো `HEAD` সেটার দিকে নির্দেশ করে। Commit করলে বর্তমান branch-এর pointer সামনে এগোয়।\n\n- `git switch -c feature/login` branch বানায় আর সেটায় যায় (পুরোনো নিয়ম: `git checkout -b`)।\n- `git branch` সব branch দেখায়; `git switch main` ফিরিয়ে আনে।\n- `git merge feature/login` (main-এ থেকে) ওই branch-এর কাজ মিলিয়ে নেয়।\n\nMerge দুই রকম:\n- **Fast-forward**: তুমি branch বানানোর পরে main আর এগোয়নি, তাই Git শুধু main-এর pointer সামনে সরায়। নতুন commit হয় না।\n- **Three-way merge**: দুই branch-এই নতুন commit আছে। Git দুটোর সাধারণ পূর্বপুরুষ (common ancestor) খুঁজে দুই parent-ওয়ালা একটা **merge commit** বানায়।\n\nTeam-এ সাধারণ নিয়ম: `main` থেকে অল্প দিনের feature branch, তারপর pull request, review আর CI-র পরে merge। Merge হওয়া branch মুছে দাও: `git branch -d feature/login`।",
+   "analogy": "Branch হলো এমন গল্পের বইয়ের bookmark যেখানে কাহিনি তুমি বেছে নাও। Bookmark সরাতে খরচ নেই; merge হলো এমন একটা অধ্যায় লেখা যা দুটো কাহিনিকে মিলিয়ে দেয়।",
+   "example": {
+    "explain": "main-এ নতুন কোনো commit ছিল না, তাই merge হয়েছে fast-forward: merge commit লাগেনি।"
+   },
+   "terms": [
+    [
+     null,
+     "একটা commit-এর দিকে নির্দেশ করা নামওয়ালা pointer।"
+    ],
+    [
+     null,
+     "তুমি এখন যা checkout করে আছো তার pointer, সাধারণত একটা branch।"
+    ],
+    [
+     null,
+     "যে merge শুধু pointer সামনে সরায়।"
+    ],
+    [
+     null,
+     "দুই parent-ওয়ালা commit, যা দুটো history জোড়ে।"
+    ]
+   ],
+   "remember": [
+    "Branch সস্তা pointer; প্রতিটি feature বা fix-এর জন্য একটা ব্যবহার করো।",
+    "Fast-forward = merge commit নেই; দুদিকেই কাজ হলে = merge commit।",
+    "Branch অল্প দিনের রাখো, তাহলে merge কষ্টকর হবে না।"
+   ],
+   "mistakes": [
+    "সরাসরি main-এ কাজ করা।",
+    "সপ্তাহের পর সপ্তাহ branch ফেলে রাখা, যা main থেকে দূরে সরে যায়।",
+    "Commit না করা পরিবর্তন নিয়ে branch বদলে গুলিয়ে ফেলা (আগে commit বা `git stash` করো)।"
+   ],
+   "interview": [
+    "Git কখন merge commit বানায়?",
+    "HEAD কিসের দিকে নির্দেশ করে?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: একটা branch বানিয়ে দুবার commit করে merge commit সহ merge করা?",
+    "বোঝাতে পারবে: Git-এ branch-এর খরচ কেন প্রায় শূন্য।"
+   ]
+  },
+  "git-remotes": {
+   "title": "Remote: push, pull, fetch আর pull request",
+   "summary": "GitHub-এর সঙ্গে sync রাখা আর pull request দিয়ে একসঙ্গে কাজ করা।",
+   "simple": "**Remote** হলো repository-র আরেকটা copy, সাধারণত GitHub-এ, নাম `origin`। তুমি তোমার commit **push** করে উপরে পাঠাও, আর অন্যদের commit **fetch/pull** করে নামাও।",
+   "technical": "- `git remote -v` remote-গুলো দেখায়। `git remote add origin git@github.com:you/api.git` একটা যোগ করে।\n- `git push -u origin feature/login` branch upload করে আর তার upstream ঠিক করে দেয়, ফলে পরে শুধু `git push` দিলেই চলে।\n- `git fetch` নতুন commit নামিয়ে **remote-tracking branch**-এ (`origin/main`) রাখে, তোমার file **না বদলেই**।\n- `git pull` = `git fetch` + তোমার বর্তমান branch-এ মিলিয়ে নেওয়া (merge, বা `--rebase` দিলে rebase)।\n\nFetch সবসময় নিরাপদ; pull তোমার কাজের branch বদলে দেয়। Pull করার আগে `git log main..origin/main` দেখায় upstream-এ নতুন কী আছে।\n\n**Pull request (PR)** GitHub-এর feature, Git-এর command না: তুমি একটা branch push করে সেটা `main`-এ merge করার অনুরোধ জানাও। PR-এ diff দেখা যায়, CI check চলে, review comment জমা হয়। ভালো PR ছোট হয়, *কেন* তা বলে, আর test pass করে।\n\nRemote-এ এমন commit থাকলে যা তোমার কাছে নেই, `git push` reject হয়। আগে pull করে ঠিক করো। সবাই মিলে ব্যবহার করা branch-এ কখনো `git push --force` দেবে না; নিজের branch-এর history বদলাতেই হলে `--force-with-lease` দাও। অন্য কেউ এর মধ্যে push করে থাকলে এটা থেমে যায়।",
+   "analogy": "`fetch` হলো mailbox থেকে চিঠি এনে পড়া। `pull` হলো চিঠি পড়েই সঙ্গে সঙ্গে সেই অনুযায়ী নিজের টেবিল সাজিয়ে ফেলা।",
+   "example": {
+    "explain": "আগে fetch + log দিয়ে upstream দেখে নাও, তারপর মিলিয়ে নাও। Push করার পরে GitHub নিজেই PR খোলার পরামর্শ দেয়।"
+   },
+   "terms": [
+    [
+     null,
+     "অন্য একটা repository-র নামওয়ালা ঠিকানা, যেমন origin।"
+    ],
+    [
+     null,
+     "নিজের computer-এ রাখা read-only copy, যেমন `origin/main`।"
+    ],
+    [
+     null,
+     "তোমার local branch যে remote branch-এ push করে / যেখান থেকে pull করে।"
+    ],
+    [
+     null,
+     "একটা branch-এর জন্য GitHub-এর অনুরোধ-review-merge পদ্ধতি।"
+    ]
+   ],
+   "remember": [
+    "fetch = শুধু নামানো; pull = fetch + merge/rebase।",
+    "PR GitHub-এর জিনিস, Git-এর না।",
+    "সবাই মিলে ব্যবহার করা branch-এ কখনো force-push না; দরকার হলে `--force-with-lease`।"
+   ],
+   "mistakes": [
+    "`git fetch` তোমার file বদলে দেয় ভাবা।",
+    "Force-push করে সহকর্মীর কাজ মুছে ফেলা।",
+    "এত বড় PR যা কেউ review করতে পারে না।"
+   ],
+   "interview": [
+    "fetch আর pull-এর পার্থক্য কী?",
+    "তোমার push কেন reject হলো আর কীভাবে ঠিক করবে?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: একটা branch push করে PR খোলা?",
+    "Debug করতে পারবে: 'Updates were rejected because the remote contains work that you do not have locally'।"
+   ]
+  },
+  "git-rebase": {
+   "title": "Rebase-এর মূল কথা",
+   "summary": "সরলরেখার মতো history-র জন্য commit নতুন base-এ বসানো, আর কখন তা করা যাবে না।",
+   "simple": "**Rebase** তোমার branch-এর commit-গুলো সরিয়ে নতুন একটা commit-এর পর থেকে শুরু করায়, যেন তুমি কাজটা পরে শুরু করেছিলে। ফলে merge commit-এর বদলে সোজা একটা history পাওয়া যায়।",
+   "technical": "`feature`-এ থেকে `git rebase main` দিলে শুধু `feature`-এ থাকা প্রতিটি commit `main`-এর শেষ মাথার উপর আবার বসানো হয়। আবার বসানো commit-গুলো **নতুন SHA** পায়। অর্থাৎ পরিবর্তন একই, কিন্তু commit নতুন।\n\nMerge বনাম rebase:\n- **Merge** যা ঘটেছে হুবহু রাখে, merge commit যোগ করে। কখনো history বদলায় না।\n- **Rebase** পরিষ্কার সোজা history দেয়, কিন্তু তোমার branch-এর commit নতুন করে লেখে।\n\nসবচেয়ে বড় নিয়ম: **অন্যরা যে commit-এর উপর ভিত্তি করে কাজ করছে তা rebase করবে না** (যেমন সবার `main`)। এখনো push না করা বা একান্ত নিজের feature branch rebase করলে সমস্যা নেই।\n\n`git rebase -i HEAD~3` (interactive) দিয়ে PR খোলার আগে শেষ তিনটা commit একসঙ্গে মেশানো (squash), ক্রম বদলানো বা message বদলানো যায়। Rebase-এর মাঝে conflict হলে: file ঠিক করো, `git add`, `git rebase --continue`। আগের অবস্থায় ফিরতে `git rebase --abort`।",
+   "analogy": "Merge হলো গল্পে লেখা \"এদিকে, অন্য জায়গায় তখন…\"। Rebase হলো তোমার অধ্যায়টা নতুন করে লেখা, যাতে সেটা সর্বশেষ ঘটনার পর থেকে শুরু হয়, যেন সবসময় এমনই ছিল।",
+   "example": {
+    "explain": "Feature commit-টা এখন main-এর উপরে বসেছে। এর SHA বদলে গেছে, তাই remote branch-এ (নিরাপদ) force push লাগবে।"
+   },
+   "terms": [
+    [
+     null,
+     "Commit-গুলো অন্য একটা base-এর উপর আবার বসানো।"
+    ],
+    [
+     null,
+     "`-i`: commit মেশানো, message বদলানো, ক্রম বদলানো, বাদ দেওয়া।"
+    ],
+    [
+     null,
+     "Merge commit নেই; একটাই সোজা রেখা।"
+    ],
+    [
+     null,
+     "এমন force-push যা remote অপ্রত্যাশিতভাবে বদলে থাকলে থেমে যায়।"
+    ]
+   ],
+   "remember": [
+    "Rebase commit নতুন করে লেখে (নতুন SHA)।",
+    "সবার ব্যবহার করা/public history কখনো rebase করবে না।",
+    "Rebase গোলমাল হলে `--abort` দিয়ে বের হয়ে আসা যায়।"
+   ],
+   "mistakes": [
+    "main বা সবার ব্যবহার করা অন্য branch rebase করা।",
+    "Rebase-এর মাঝখানে ঘাবড়ে যাওয়া; --continue/--abort ব্যবহার না করা।",
+    "Rebase-এর পরে শুধু `--force` দেওয়া।"
+   ],
+   "interview": [
+    "Merge-এর বদলে rebase কখন বেছে নেবে?",
+    "Rebase করলে commit hash কেন বদলায়?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: interactive rebase দিয়ে ৩টা এলোমেলো commit একটাতে squash করা?",
+    "বোঝাতে পারবে: rebase-এর সবচেয়ে বড় নিয়মটা।"
+   ]
+  },
+  "git-ignore-conflicts": {
+   "title": ".gitignore আর conflict মেটানো",
+   "summary": "অপ্রয়োজনীয় ও গোপন জিনিস Git-এর বাইরে রাখা, আর ঠান্ডা মাথায় merge conflict মেটানো।",
+   "simple": "`.gitignore`-এ লেখা থাকে Git কোন file track করবে না, যেমন virtual environment, build output আর `.env`-এর secret। **Conflict** হয় যখন দুই branch একই লাইন বদলায়; Git থেমে গিয়ে তোমাকে সিদ্ধান্ত নিতে বলে।",
+   "technical": "`.gitignore`-এর pattern: `__pycache__/`, `*.pyc`, `.venv/`, `.env`, `node_modules/`, `*.log`, `!keep.log` (ব্যতিক্রম)। এটা শুধু **untracked** file-এর উপর খাটে: কোনো file আগেই commit হয়ে থাকলে `git rm --cached file` না দেওয়া পর্যন্ত ignore করে লাভ নেই।\n\nSecret commit করে ফেললে নতুন commit-এ সেটা মুছে দেওয়া **যথেষ্ট নয়**। History-তে তা থেকেই যায়। সঙ্গে সঙ্গে secret-টা বদলাও (rotate/revoke), তারপর চাইলে `git filter-repo` দিয়ে history থেকেও মুছে দাও।\n\nConflict হলে Git file-এ চিহ্ন দেয়:\n```text\n<<<<<<< HEAD\ntimeout = 30\n=======\ntimeout = 60\n>>>>>>> feature/slow-api\n```\nধাপ: `git status` (\"both modified\" দেখাবে) → file edit করে শেষে যা থাকা উচিত তা রাখো আর চিহ্নগুলো মুছো → test চালাও → `git add file` → `git commit` (merge হলে) বা `git rebase --continue`। `git merge --abort` দিলে merge-এর আগের অবস্থায় ফেরে।\n\nConflict কোনো error না; Git শুধু আন্দাজ করতে রাজি হচ্ছে না। দুই দিকই পড়ো, আর কে কেন বদলেছে বোঝো।",
+   "analogy": "Conflict হলো একই document-এর একই বাক্য দুজন editor দুভাবে বদলে ফেলা। Software বিজয়ী ঠিক করে না; দুটোই দেখিয়ে প্রধান editor-এর (তোমার) সিদ্ধান্তের অপেক্ষা করে।",
+   "example": {
+    "explain": "`UU` = এখনো merge হয়নি, দুদিকেই বদলেছে। Edit করার পরে `add` দিলে সেটা মেটানো হয়েছে ধরা হয়, আর commit দিলে merge শেষ হয়।"
+   },
+   "terms": [
+    [
+     null,
+     "Git যেসব file track করবে না তার pattern।"
+    ],
+    [
+     null,
+     "File track করা বন্ধ, কিন্তু disk-এ থাকবে।"
+    ],
+    [
+     null,
+     "দুই রকম পরিবর্তনের চারপাশে `<<<<<<<`, `=======`, `>>>>>>>`।"
+    ],
+    [
+     null,
+     "চলমান একটা merge বাতিল করা।"
+    ]
+   ],
+   "remember": [
+    "প্রথম commit-এর আগেই `.env` .gitignore-এ দাও।",
+    "Ignore করলেই আগে commit হওয়া file untrack হয় না।",
+    "Secret ফাঁস হলে → বদলে ফেলো; পরে মুছে দিলে যথেষ্ট না।"
+   ],
+   "mistakes": [
+    "Conflict-এর চিহ্ন সহ commit করা।",
+    "পরের commit-এ মুছলেই history থেকে secret চলে যায় ভাবা।",
+    "অন্য দিকের পরিবর্তন না পড়ে চোখ বুজে 'mine' বেছে নেওয়া।"
+   ],
+   "interview": [
+    "আগে থেকে commit হওয়া একটা file track করা কীভাবে বন্ধ করবে?",
+    "একটা merge conflict ধাপে ধাপে কীভাবে মেটাবে?"
+   ],
+   "practice": [
+    "বানাতে পারবে: Django + Docker project-এর জন্য ভালো একটা .gitignore?",
+    "Debug করতে পারবে: `.env` .gitignore-এ দিয়েছো, তবু `git status`-এ modified দেখাচ্ছে।"
+   ]
+  }
+ }
+}

@@ -1,0 +1,231 @@
+{
+ "tagline": "তুমি যত server চালাবে তার সবগুলোতে নিরাপদে দূর থেকে ঢোকা।",
+ "overview": "SSH দিয়েই server-এ ঢোকা হয়, Git GitHub-এর সঙ্গে কথা বলে, আর অনেক deployment file পাঠায়। এই module-এ আছে SSH কীভাবে connection নিরাপদ করে, key দিয়ে login আসলে কীভাবে কাজ করে, tunnel সহ প্রতিদিনের ব্যবহার, file পাঠানো, আর server-এর SSH configuration শক্ত করা।",
+ "objectives": [
+  "SSH-এর client/server model আর host key যাচাই বোঝানো।",
+  "Public-key authentication বোঝানো আর private key রক্ষা করা।",
+  "Key বানানো, বসানো, আর ~/.ssh/config ও tunnel ব্যবহার করা।",
+  "scp, sftp আর rsync দিয়ে file পাঠানো।",
+  "sshd আর তার চারপাশের firewall শক্ত করা।"
+ ],
+ "concepts": [
+  [
+   null,
+   "Encrypted remote shell-এর protocol।"
+  ],
+  [
+   null,
+   "Private + public key।"
+  ],
+  [
+   null,
+   "যেসব public key login করতে পারবে।"
+  ],
+  [
+   null,
+   "চিনে রাখা server-এর host key।"
+  ],
+  [
+   null,
+   "SSH-এর ভেতর দিয়ে port forwarding।"
+  ]
+ ],
+ "notes": [
+  "Passphrase আর ssh-agent ব্যবহার করো।",
+  "প্রতি device-এ একটা key; বাতিল করো আলাদা আলাদা।",
+  "Host key যাচাই কখনো পুরোপুরি বন্ধ করবে না।"
+ ],
+ "checkpoints": {
+  "explain": [
+   "Key pair দিয়ে challenge–response",
+   "Host key চিনে রাখা",
+   "Local port forwarding"
+  ],
+  "use": [
+   null,
+   "~/.ssh/config-এর alias",
+   "rsync দিয়ে deploy"
+  ],
+  "debug": [
+   "Permission denied (publickey)",
+   "Host key বদলের সতর্কবার্তা",
+   "Config বদলানোর পরে নিজেই আটকে যাওয়া"
+  ],
+  "build": [
+   "এক rsync command-এ deploy করা যায় এমন শক্ত করা server"
+  ]
+ },
+ "tasks": [
+  {
+   "title": "নিজের computer-এ SSH server",
+   "goal": "Container দিয়ে নিরাপদে practice করো।",
+   "steps": [
+    "`docker run -d -p 2222:2222 -e USER_NAME=dev -e PUBLIC_KEY=\"$(cat ~/.ssh/id_ed25519.pub)\" lscr.io/linuxserver/openssh-server` চালাও।",
+    "~/.ssh/config-এ port 2222-এর জন্য একটা `Host lab` যোগ করো।",
+    "scp আর rsync দিয়ে file copy করো; দুটোর output মেলাও।",
+    "authorized_keys-এর permission নষ্ট করে `ssh -v` দিয়ে কারণ বের করো।"
+   ]
+  },
+  {
+   "title": "SSH দিয়ে GitHub",
+   "goal": "তোমার repo-গুলো SSH remote-এ নাও।",
+   "steps": [
+    "GitHub → Settings → SSH keys-এ তোমার public key যোগ করো।",
+    "`ssh -T git@github.com` দিয়ে test করো।",
+    "`git remote set-url origin git@github.com:you/repo.git` দিয়ে একটা remote বদলাও।"
+   ]
+  }
+ ],
+ "lessons": {
+  "ssh-fundamentals": {
+   "title": "SSH-এর মূল কথা আর key pair",
+   "summary": "SSH কীভাবে দূরের machine-এ encrypted shell দেয়, আর public-key authentication কীভাবে কাজ করে।",
+   "simple": "**SSH** (Secure Shell) দিয়ে encrypted connection-এ দূরের server-এ login করে command চালানো যায়। Password-এর বদলে সাধারণত **key pair** দিয়ে পরিচয় প্রমাণ করা হয়: একটা private key যা তোমার কাছে থাকে, আর একটা public key যা server-এ রাখো।",
+   "technical": "গঠন: **SSH client** (`ssh`) TCP **port 22**-এ **SSH server** daemon-এর (`sshd`) সঙ্গে connect করে। প্রথমবার server তার **host key** দেখায়; client তার fingerprint দেখায় আর `~/.ssh/known_hosts`-এ রেখে দেয়। পরে হঠাৎ সেটা বদলে গেলে বড় করে সতর্ক করে। মাঝখানে কেউ আড়ি পাততে পারে (man-in-the-middle), আবার server নতুন করে বানানোও হতে পারে।\n\nKey বিনিময়ের পর থেকে সবকিছু (login, command, output, file পাঠানো) encrypted।\n\n**Public-key authentication**:\n- **Private key** (`~/.ssh/id_ed25519`) কখনো তোমার machine ছাড়ে না, আর এতে passphrase থাকা উচিত। Permission হতে হবে `600`।\n- **Public key** (`id_ed25519.pub`) যে কাউকে দেওয়া যায়; তুমি সেটা server-এর `~/.ssh/authorized_keys`-এ যোগ করো।\n- Login-এর সময় server একটা challenge পাঠায়; তোমার client private key দিয়ে তাতে sign করে; server public key দিয়ে signature যাচাই করে। Private key কখনো পাঠানো হয় না।\n\nKey কেন password-এর চেয়ে ভালো: আন্দাজ করে ভাঙা বাস্তবে সম্ভব না, নকল জায়গায় টাইপ করিয়ে চুরি করা যায় না, আর প্রতি device-এর জন্য আলাদা করে বাতিল করা যায়।",
+   "analogy": "Public key হলো তালা, যা তুমি সবাইকে দিতে পারো; private key হলো সেই তালার একমাত্র চাবি। Server-কে তুমি তালাটা দাও; নিজেকে প্রমাণ করতে দেখাও তুমি সেটা খুলতে পারো, চাবি কখনো হাতছাড়া না করেই।",
+   "example": {
+    "explain": "প্রথম connection: fingerprint যাচাই করো (সম্ভব হলে cloud console যা দেখায় তার সঙ্গে মিলিয়ে), তারপর সেটা known_hosts-এ থেকে যায়।"
+   },
+   "terms": [
+    [
+     null,
+     "SSH server-এর daemon।"
+    ],
+    [
+     null,
+     "Server-এর পরিচয় প্রমাণের key; known_hosts-এ রাখা থাকে।"
+    ],
+    [
+     null,
+     "তোমার machine-এ রাখা গোপন key (600 permission)।"
+    ],
+    [
+     null,
+     "সবাইকে দেওয়া যায় এমন key, authorized_keys-এ থাকে।"
+    ],
+    [
+     null,
+     "SSH-এর default port।"
+    ]
+   ],
+   "remember": [
+    "Private key গোপন থাকে; public key যায় server-এ।",
+    "Authentication মানে challenge-এ sign করা; key পাঠানো হয় না।",
+    "Host key-র সতর্কবার্তা দেখলে কারণ খোঁজো।"
+   ],
+   "mistakes": [
+    "Private key email করা বা commit করা।",
+    "Host key বদলের সতর্কবার্তায় না ভেবে 'yes' লেখা।",
+    "Private key-তে 644 permission (SSH নেয় না)।"
+   ],
+   "interview": [
+    "SSH-এ public-key authentication কীভাবে কাজ করে?",
+    "known_hosts কী কাজে লাগে?"
+   ],
+   "practice": [
+    "বোঝাতে পারবে: private key কেন কখনো network-এ যায় না?",
+    "Debug করতে পারবে: 'REMOTE HOST IDENTIFICATION HAS CHANGED'।"
+   ]
+  },
+  "ssh-keys-connect": {
+   "title": "ssh-keygen, authorized_keys আর connect করা",
+   "summary": "Key বানানো, server-এ বসানো, আর ~/.ssh/config দিয়ে সহজে connect করা।",
+   "simple": "`ssh-keygen` দিয়ে key pair বানাও, public key server-এর `authorized_keys`-এ দাও, তারপর `ssh user@host` দিয়ে ঢোকো। SSH config file থাকলে বারবার লম্বা command লিখতে হয় না।",
+   "technical": "- বানানো: `ssh-keygen -t ed25519 -C \"alice@laptop\"` → `~/.ssh/id_ed25519` আর `.pub`। Ed25519 আধুনিক আর ছোট; RSA 4096 শুধু পুরোনো system-এর জন্য। Passphrase দাও; `ssh-agent` ব্যবহার করলে প্রতি session-এ একবার লিখলেই চলে (`ssh-add`)।\n- বসানো: `ssh-copy-id deploy@host`, বা `.pub`-এর লাইনটা server-এর `~/.ssh/authorized_keys`-এ যোগ করো। Server-এ permission: `~/.ssh` = 700, `authorized_keys` = 600, আর মালিক ওই user। না হলে sshd চুপচাপ file-টা উপেক্ষা করে।\n- Connect: `ssh -i ~/.ssh/id_ed25519 -p 2222 deploy@203.0.113.10`।\n- একটা command চালানো: `ssh deploy@host 'sudo systemctl restart app'`।\n- Debug: `ssh -v` দেখায় কোন key দেওয়া হচ্ছে আর কেন login হচ্ছে না।\n\n`~/.ssh/config`:\n```text\nHost prod\n    HostName 203.0.113.10\n    User deploy\n    Port 2222\n    IdentityFile ~/.ssh/id_ed25519\n```\nএখন শুধু `ssh prod` দিলেই চলে। GitHub-ও একই নিয়মে চলে: GitHub setting-এ public key যোগ করো, তারপর `ssh -T git@github.com`।\n\n**Port forwarding**: `ssh -L 5433:localhost:5432 prod` server-এর private Postgres-কে তোমার `localhost:5433`-এ এনে দেয়, encrypted tunnel-এর ভেতর দিয়ে, সবার জন্য না খুলেই।",
+   "analogy": "`authorized_keys` হলো server-এর দরজায় অতিথির তালিকা। `~/.ssh/config` হলো তোমার contacts app: প্রতিবার পুরো নম্বর, extension আর নাম না লিখে একবার \"prod\" save করে রাখো।",
+   "example": {
+    "explain": "Key বানাও, বসাও, server-এ permission দেখো, আর একই key দিয়ে GitHub test করো।"
+   },
+   "terms": [
+    [
+     null,
+     "Key pair বানায়।"
+    ],
+    [
+     null,
+     "তোমার public key server-এ বসায়।"
+    ],
+    [
+     null,
+     "Session চলাকালে খোলা key memory-তে রাখে।"
+    ],
+    [
+     null,
+     "প্রতি host-এর connection setting আর alias।"
+    ],
+    [
+     null,
+     "দূরের একটা port নিজের একটা port-এ tunnel করা।"
+    ]
+   ],
+   "remember": [
+    "Ed25519 + passphrase + ssh-agent।",
+    "Server-এ: ~/.ssh 700, authorized_keys 600।",
+    "Login না হলে কারণ বলে `ssh -v`।"
+   ],
+   "mistakes": [
+    "Server-এর ~/.ssh-এ ভুল permission, তাই key উপেক্ষা হওয়া।",
+    "authorized_keys-এ private key বসিয়ে দেওয়া।",
+    "SSH tunnel না নিয়ে database সবার জন্য খুলে দেওয়া।"
+   ],
+   "interview": [
+    "নতুন server-এ key দিয়ে login চালু করার ধাপগুলো বলো।",
+    "`ssh -L` কী করে?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: SSH config-এর alias আর দূরের Postgres-এ tunnel?",
+    "Debug করতে পারবে: `ssh -v` দিয়ে 'Permission denied (publickey)'।"
+   ]
+  },
+  "ssh-transfer-security": {
+   "title": "SCP/SFTP আর SSH security-র মূল কথা",
+   "summary": "SSH দিয়ে file copy করা আর SSH server শক্ত করা।",
+   "simple": "**scp**, **sftp** আর **rsync** একই encrypted SSH connection দিয়ে file পাঠায়। SSH তোমার server-এর সদর দরজা, তাই একে একটু শক্ত করে রাখা দরকার।",
+   "technical": "File পাঠানো:\n- `scp file.txt prod:/tmp/` আর `scp prod:/var/log/app.log .` দ্রুত copy-র জন্য; directory হলে `-r`।\n- `sftp prod` দিলে interactive session (`ls`, `get`, `put`)।\n- `rsync -avz --delete ./build/ prod:/var/www/app/` শুধু যা বদলেছে তা পাঠায়; deployment আর backup-এর জন্য সেরা।\n\n`/etc/ssh/sshd_config` শক্ত করা (তারপর `sudo systemctl reload ssh`; নিজেই আটকে গেলে যেন উপায় থাকে, তাই এখনকার session খোলা রাখো):\n- `PasswordAuthentication no`: শুধু key চলবে।\n- `PermitRootLogin no`: সাধারণ user হিসেবে ঢোকো, দরকারে sudo।\n- `PubkeyAuthentication yes`; চাইলে `AllowUsers deploy`।\n- Firewall: সম্ভব হলে 22 শুধু চেনা IP থেকে খোলো (cloud security group, `ufw allow from 198.51.100.0/24 to any port 22`)।\n- `fail2ban` বারবার ব্যর্থ হওয়া IP আটকে দেয়। Port বদলালে log-এর ভিড় কমে, কিন্তু সেটা আসল security না।\n- OpenSSH আপডেট রাখো। প্রতি device-এ একটা key দাও, তাহলে laptop হারালে authorized_keys থেকে একটা লাইন মুছলেই হয়।\n- Production-এর অনেক server হলে bastion/jump host (`ssh -J bastion prod`) বা managed access tool নাও।",
+   "analogy": "SSH শক্ত করা মানে সদর দরজা নিরাপদ করা: পাপোশের নিচে বাড়তি চাবি না (password), পুরো বিল্ডিং-এর master key হাতে হাতে না (root login), বারবার তালা ভাঙতে আসা লোককে আটকানো camera (fail2ban), আর শুধু চেনা লোকের জন্য খোলে এমন গেট (firewall)।",
+   "example": {
+    "explain": "rsync শুধু বদলানো file পাঠিয়েছে। `sshd -t` config যাচাই করে, যাতে একটা টাইপের ভুলে reload-এর পরে তুমি আটকে না যাও।"
+   },
+   "terms": [
+    [
+     null,
+     "SSH দিয়ে সাধারণ file copy।"
+    ],
+    [
+     null,
+     "SSH দিয়ে interactive file আদান-প্রদান।"
+    ],
+    [
+     null,
+     "SSH দিয়ে শুধু বদলানো অংশ sync করা।"
+    ],
+    [
+     null,
+     "Server-এর configuration file।"
+    ],
+    [
+     null,
+     "Private server-গুলোতে ঢোকার একটাই শক্ত করা পথ।"
+    ]
+   ],
+   "remember": [
+    "বারবার পাঠাতে আর deploy-এ rsync।",
+    "Password আর root login বন্ধ করো।",
+    "`sshd -t` দিয়ে config যাচাই করো, আর বদলানোর সময় একটা session খোলা রাখো।"
+   ],
+   "mistakes": [
+    "Key দিয়ে login চলছে কি না নিশ্চিত না হয়ে password বন্ধ করা।",
+    "আলাদা port-কেই 'security' ভাবা।",
+    "পুরো team মিলে একটাই private key ব্যবহার করা।"
+   ],
+   "interview": [
+    "একদম নতুন server-এ SSH কীভাবে শক্ত করবে?",
+    "scp বনাম rsync: কখন rsync নেবে?"
+   ],
+   "practice": [
+    "ব্যবহার করতে পারবে: rsync দিয়ে একটা static site deploy করা?",
+    "বানাতে পারবে: শক্ত করা একটা sshd_config আর সঙ্গে firewall-এর নিয়ম?"
+   ]
+  }
+ }
+}
